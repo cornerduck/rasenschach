@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SyncStatus } from "@/components/SyncStatus";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ClubLogo } from "@/components/ClubLogo";
@@ -166,6 +167,7 @@ async function ValuesContent({ params }: { params: PageProps<"/spieltag/[nummer]
           </div>
         </div>
         {closed && <p className="muted">Der Spieltag ist abgeschlossen. Zum Ändern erst „Wieder öffnen“.</p>}
+        {!closed && <SyncStatus />}
 
         <div className="values-layout">
           <section className="panel values-theses">

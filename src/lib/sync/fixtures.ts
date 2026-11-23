@@ -26,7 +26,10 @@ export interface FixtureSyncResult {
 
 const SOURCE = fixtureSource.id;
 
-export async function syncFixtures(db: SupabaseClient, season: number): Promise<FixtureSyncResult> {
+/** Wer den Abgleich ausgelöst hat; steht im Protokoll (sync_runs.message). */
+export type SyncTrigger = "automatisch" | "per Knopf" | "per Terminal" | "per API";
+
+export async function syncFixtures(db: SupabaseClient, season: number, trigger?: SyncTrigger): Promise<FixtureSyncResult> {
   const { data: run } = await db
     .from("sync_runs")
     .insert({ source: SOURCE, kind: "spielplan" })
@@ -37,7 +40,12 @@ export async function syncFixtures(db: SupabaseClient, season: number): Promise<
     if (run) {
       await db
         .from("sync_runs")
-        .update({ finished_at: new Date().toISOString(), ok: result.ok, message: result.message, season_id: seasonId ?? null })
+        .update({
+          finished_at: new Date().toISOString(),
+          ok: result.ok,
+          message: trigger ? `${result.message} · ${trigger}` : result.message,
+          season_id: seasonId ?? null,
+        })
         .eq("id", run.id);
     }
     return result;

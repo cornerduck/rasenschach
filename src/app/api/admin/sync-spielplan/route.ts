@@ -13,6 +13,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: "Parameter saison fehlt (z. B. 2026)" }, { status: 400 });
   }
 
-  const result = await syncFixtures(createAdminClient(), season);
+  const result = await syncFixtures(createAdminClient(), season, "per API");
   return NextResponse.json(result, { status: result.ok ? 200 : 502 });
 }
