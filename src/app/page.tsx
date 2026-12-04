@@ -58,8 +58,6 @@ async function SeasonOverview({ searchParams }: { searchParams: PageProps<"/">["
     getMe(),
     current ? db.from("matchdays").select("single_device").eq("id", current.matchdayId).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  const archived = seasons.filter((s) => s.is_archived);
-  const archivedStandings = await Promise.all(archived.map((s) => getSeasonStandings(db, s.start_year)));
 
   return (
     <>
@@ -120,29 +118,6 @@ async function SeasonOverview({ searchParams }: { searchParams: PageProps<"/">["
         ))}
       </div>
 
-      <section id="archiv" className="panel" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <h2 className="panel-title">Vergangene Saisons</h2>
-        {archived.length === 0 ? (
-          <span className="muted">
-            Noch keine abgeschlossene Saison. Nach dem 34. Spieltag landet {seasons.find((s) => !s.is_archived)?.name ?? "die Saison"} hier im Archiv.
-          </span>
-        ) : (
-          <ul className="archive-list">
-            {archived.map((s, i) => {
-              const st = archivedStandings[i];
-              return (
-                <li key={s.start_year}>
-                  <a href={`/?saison=${s.start_year}`}>{s.name}</a>
-                  <span className="muted">
-                    <span style={{ color: "var(--bent-light)" }}>Bent {st?.bent ?? 0}</span> :{" "}
-                    <span style={{ color: "var(--bjoern-light)" }}>Björn {st?.bjoern ?? 0}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
     </>
   );
 }

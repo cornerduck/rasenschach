@@ -3150,3 +3150,36 @@ html:fullscreen .show-thesis-list li { font-size: 18px; }
 @media (prefers-reduced-motion: reduce) {
   .draft-intro, .draft-intro-name { animation: none; }
 }
+
+/* ---------- Archiv ---------- */
+.archive-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.archive-empty p { margin: 0; }
+.archive-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+.archive-card { display: flex; flex-direction: column; gap: 10px; }
+.archive-card.won-bent { border-color: var(--bent); }
+.archive-card.won-bjoern { border-color: var(--bjoern); }
+.archive-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.archive-winner { font-weight: 700; font-size: 14px; }
+.archive-winner.tone-bent { color: var(--bent-light); }
+.archive-winner.tone-bjoern { color: var(--bjoern-light); }
+.archive-score {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 1;
+}

@@ -11,6 +11,7 @@ function sectionOf(path: string): Section | null {
   if (path.startsWith("/spieltag")) return "spieltag";
   if (path.startsWith("/tabelle")) return "tabelle";
   if (path.startsWith("/statistik")) return "statistik";
+  if (path.startsWith("/archiv")) return "archiv";
   if (path.startsWith("/admin")) return "admin";
   return null;
 }
@@ -32,7 +33,7 @@ export function NavItems({ spieltagHref, isAdmin, active = null }: { spieltagHre
     { key: "spieltag", label: "Spieltag", href: spieltagHref },
     { key: "tabelle", label: "Tabelle", href: "/tabelle" },
     { key: "statistik", label: "Statistik", href: "/statistik" },
-    { key: "archiv", label: "Archiv", href: "/#archiv" },
+    { key: "archiv", label: "Archiv", href: "/archiv" },
     ...(isAdmin ? [{ key: "admin" as const, label: "Admin", href: "/admin" }] : []),
   ];
   return (
