@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { SeasonLive } from "@/components/SeasonLive";
 import { AppHeader } from "@/components/AppHeader";
 import { CurrentMatchdayCard } from "@/components/CurrentMatchdayCard";
+import { StandingChart } from "@/components/StandingChart";
+import { cumulative, leadText } from "@/lib/stats/lead";
 import { getMe } from "@/lib/session";
 import { SeasonSelect } from "@/components/SeasonSelect";
 import { SyncStatus } from "@/components/SyncStatus";
@@ -52,6 +54,8 @@ async function SeasonOverview({ searchParams }: { searchParams: PageProps<"/">["
   const stats = seasonStats(results);
   const closed = stats.closedCount;
   const running = stats.perMatchday.find((m) => m.provisional);
+  const lead = leadText(stats.totals);
+  const curve = cumulative(stats.perMatchday);
   const current = season.is_archived ? null : currentCardMatchday(results);
   const [me, single] = await Promise.all([
     getMe(),
@@ -88,8 +92,9 @@ async function SeasonOverview({ searchParams }: { searchParams: PageProps<"/">["
           <span className="label-small">BENT{stats.leader === "bent" ? " · FÜHRT" : ""}</span>
           <span className="standing-big">{stats.totals.bent}</span>
         </div>
-        <div className="standing-mid">
+        <div className="standing-mid" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
           <span className="standing-vs">:</span>
+          {closed > 0 && <span className={`standing-lead${lead.leader ? ` is-${lead.leader}` : ""}`}>{lead.text}</span>}
         </div>
         <div className="standing-side side-bjoern" style={{ textAlign: "right" }}>
           <span className="label-small">{stats.leader === "bjoern" ? "FÜHRT · " : ""}BJÖRN</span>
@@ -109,6 +114,7 @@ async function SeasonOverview({ searchParams }: { searchParams: PageProps<"/">["
           )}
           <Link href={season.is_archived ? `/statistik?saison=${season.start_year}` : "/statistik"}>Zur Statistik</Link>
         </div>
+        {curve.length > 1 && <StandingChart points={curve} />}
       </section>
 
       {!season.is_archived && <SyncStatus />}

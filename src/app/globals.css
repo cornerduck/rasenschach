@@ -2571,3 +2571,53 @@ a.tile-link:focus-visible {
     justify-content: center;
   }
 }
+
+/* Gesamtstand: Abstand und Verlauf */
+.standing-lead {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--text-muted);
+}
+.standing-lead.is-bent { color: var(--bent-light); }
+.standing-lead.is-bjoern { color: var(--bjoern-light); }
+.standing-chart {
+  grid-column: 1 / -1;
+  position: relative;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.chart-legend {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+.chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart-tick { fill: var(--text-faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart-end { fill: var(--text); font-size: 12px; font-weight: 600; }
+.chart-tip {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 140px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-sunken);
+  font-size: 12px;
+  pointer-events: none;
+  margin-top: 28px;
+}
+.chart-tip i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; }
+.dot-bent { background: var(--bent-light); border-radius: 50%; }
+.sq-bjoern { background: var(--bjoern-light); }
+.chart-table { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+.chart-table summary { cursor: pointer; }
+.chart-table table { border-collapse: collapse; margin-top: 6px; }
+.chart-table th, .chart-table td { padding: 2px 12px 2px 0; text-align: left; font-variant-numeric: tabular-nums; }
