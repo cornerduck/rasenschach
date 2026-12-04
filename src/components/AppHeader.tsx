@@ -4,7 +4,7 @@ import { logout } from "@/app/login/actions";
 import { getMe } from "@/lib/session";
 import { Logo } from "./Logo";
 
-type Section = "saison" | "spieltag" | "tabelle" | "statistik" | "archiv";
+type Section = "saison" | "spieltag" | "tabelle" | "statistik" | "archiv" | "admin";
 
 const NAV: { key: Section; label: string; href: string | null }[] = [
   { key: "saison", label: "Saison", href: "/" },
@@ -37,10 +37,24 @@ export function AppHeader({ active, chip }: { active: Section; chip?: ReactNode 
           ),
         )}
         <Suspense fallback={null}>
+          <AdminLink active={active === "admin"} />
+        </Suspense>
+        <Suspense fallback={null}>
           <UserMenu />
         </Suspense>
       </nav>
     </header>
+  );
+}
+
+/** Menüpunkt „Admin“, nur für Bent */
+async function AdminLink({ active }: { active: boolean }) {
+  const me = await getMe();
+  if (!me?.isAdmin) return null;
+  return (
+    <Link href="/admin" className="nav-link" aria-current={active ? "page" : undefined}>
+      Admin
+    </Link>
   );
 }
 
@@ -52,16 +66,6 @@ async function UserMenu() {
     <form action={logout} style={{ display: "flex", alignItems: "center", gap: 4, marginLeft: 8 }}>
       <span style={{ color, fontWeight: 600, padding: "0 4px" }}>{me.displayName}</span>
       {me.isAdmin && <span className="chip-admin">ADMIN</span>}
-      {me.isAdmin && (
-        <Link href="/vereine" className="nav-link" style={{ fontSize: 13 }}>
-          Vereine
-        </Link>
-      )}
-      {me.isAdmin && (
-        <Link href="/spielerbilder" className="nav-link" style={{ fontSize: 13 }}>
-          Bilder
-        </Link>
-      )}
       <button type="submit" className="btn btn-ghost">
         Abmelden
       </button>

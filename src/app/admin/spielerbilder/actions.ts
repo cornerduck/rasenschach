@@ -31,7 +31,7 @@ export async function uploadPlayerPhoto(formData: FormData): Promise<PhotoResult
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
-  revalidatePath("/spielerbilder");
+  revalidatePath("/admin/spielerbilder");
   return { ok: true };
 }
 
@@ -44,6 +44,6 @@ export async function removePlayerPhoto(playerId: number): Promise<PhotoResult> 
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
-  revalidatePath("/spielerbilder");
+  revalidatePath("/admin/spielerbilder");
   return { ok: true };
 }

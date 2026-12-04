@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { formatNumber, parseNumber } from "@/lib/ui/evaluation";
-import { setLeagueEntries, setStatValue, setThesisOutcome, setWeekly, type ActionResult } from "../actions";
+import { setLeagueEntries, setStatValue, setThesisOutcome, setWeekly, type ActionResult } from "@/app/spieltag/[nummer]/actions";
 
 function useAction() {
   const router = useRouter();

@@ -1,45 +1,21 @@
 import Link from "next/link";
 import type { MatchdayContext } from "@/lib/matchday/load";
-import { PHASES, phaseIndex, phaseOfContext, phasePath, type Phase } from "@/lib/ui/next-step";
+import { PHASES, phaseHref, phaseIndex, phaseOfContext, type Phase } from "@/lib/ui/next-step";
 import { AppHeader } from "./AppHeader";
 import { SingleDeviceToggle } from "./SingleDeviceToggle";
 
-/** Welche Seite gerade angezeigt wird */
-export type Step = "thesen" | "vorbereitung" | "draft" | "spieler" | "spielfeld" | "werte";
+/** Welche Admin-Seite eines Spieltags gerade angezeigt wird */
+export type Step = "uebersicht" | "thesen" | "vorbereitung" | "werte";
 
 const PAGE_LABEL: Record<Step, string> = {
+  uebersicht: "Übersicht",
   thesen: "Thesen eintragen",
   vorbereitung: "Spielvorbereitung",
-  draft: "Thesen-Draft",
-  spieler: "Spieler-Draft",
-  spielfeld: "Spielfeld",
   werte: "Werte eintragen",
 };
 
-/** Zu welchem Schritt der Leiste gehört die Seite? */
-function viewingPhase(step: Step, phase: Phase): Phase {
-  switch (step) {
-    case "thesen":
-    case "vorbereitung":
-      return "vorbereitung";
-    case "draft":
-      return "thesen_draft";
-    case "spieler":
-      return "spieler_draft";
-    case "werte":
-      return "auswertung";
-    case "spielfeld":
-      return phaseIndex(phase) >= phaseIndex("laeuft") ? phase : "laeuft";
-  }
-}
-
-/**
- * Kopfzeile der Spieltagsseiten mit Fortschrittsleiste:
- * Vorbereitung → Thesen-Draft → Spieler-Draft → Spiele laufen → Auswertung → Abgeschlossen.
- * Der aktuelle Stand ist hervorgehoben, erledigte Schritte (und der aktuelle) sind anklickbar.
- */
-export function MatchdayHeader({ number, step, ctx, isAdmin }: { number: number; step: Step; ctx: MatchdayContext; isAdmin: boolean }) {
-  const phase = phaseOfContext({
+export function contextPhase(ctx: MatchdayContext): Phase {
+  return phaseOfContext({
     closedAt: ctx.matchday.closedAt,
     deadlinePassed: ctx.deadlinePassed,
     allFinished: ctx.matches.length > 0 && ctx.matches.every((m) => m.is_finished),
@@ -47,11 +23,21 @@ export function MatchdayHeader({ number, step, ctx, isAdmin }: { number: number;
     draftStarted: ctx.draftStarted,
     thesisPickCount: ctx.thesisPickCount,
   });
+}
+
+/**
+ * Kopfzeile der Admin-Seiten eines Spieltags: klickbare Fortschrittsleiste
+ * (Vorbereitung → Thesen-Draft → Spieler-Draft → Spiele laufen → Auswertung → Abgeschlossen),
+ * Ein-Gerät-Modus und Rückweg zur Hauptansicht.
+ */
+export function MatchdayHeader({ number, step, ctx }: { number: number; step: Step; ctx: MatchdayContext }) {
+  const phase = contextPhase(ctx);
   const current = phaseIndex(phase);
-  const viewing = viewingPhase(step, phase);
+  const viewing: Phase | null = step === "thesen" || step === "vorbereitung" ? "vorbereitung" : step === "werte" ? "auswertung" : null;
+  const nr = String(number).padStart(2, "0");
   return (
     <>
-      <AppHeader active="spieltag" chip={<span className="chip">Spieltag {String(number).padStart(2, "0")} · {PAGE_LABEL[step]}</span>} />
+      <AppHeader active="admin" chip={<span className="chip">Admin · Spieltag {nr} · {PAGE_LABEL[step]}</span>} />
       <div className="stepbar">
         <ol className="steps progress-steps" aria-label="Fortschritt des Spieltags">
           {PHASES.map((p, i) => {
@@ -67,12 +53,12 @@ export function MatchdayHeader({ number, step, ctx, isAdmin }: { number: number;
             const cls = `step ${state}${isViewing ? " is-viewing" : ""}`;
             return (
               <li key={p.key}>
-                {i <= current && !(isViewing && phasePath(p.key, isAdmin) === pathOf(step)) ? (
-                  <Link className={cls} href={`/spieltag/${number}/${phasePath(p.key, isAdmin)}`} aria-current={isViewing ? "page" : undefined}>
+                {i <= current ? (
+                  <Link className={cls} href={phaseHref(p.key, number)} aria-current={isViewing ? "page" : undefined}>
                     {content}
                   </Link>
                 ) : (
-                  <span className={cls} aria-current={isViewing ? "page" : undefined} aria-disabled={i > current || undefined}>
+                  <span className={cls} aria-disabled="true">
                     {content}
                   </span>
                 )}
@@ -81,11 +67,25 @@ export function MatchdayHeader({ number, step, ctx, isAdmin }: { number: number;
           })}
         </ol>
         <span className="muted" style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <SingleDeviceToggle matchdayId={ctx.matchday.id} on={ctx.matchday.singleDevice} isAdmin={isAdmin} />
+          <SingleDeviceToggle matchdayId={ctx.matchday.id} on={ctx.matchday.singleDevice} isAdmin />
+          {step !== "uebersicht" && <Link href={`/admin/spieltag/${number}`}>Spieltag-Übersicht</Link>}
+          <Link href={`/spieltag/${number}`}>Zur Hauptansicht</Link>
         </span>
       </div>
     </>
   );
 }
 
-const pathOf = (s: Step) => ({ thesen: "thesen", vorbereitung: "vorbereitung", draft: "thesen-draft", spieler: "spieler-draft", spielfeld: "spielfeld", werte: "werte" })[s];
+/** Dezente, nicht klickbare Leiste für die Hauptansicht */
+export function PhaseBar({ phase }: { phase: Phase }) {
+  const current = phaseIndex(phase);
+  return (
+    <ol className="phase-bar" aria-label={`Stand: ${PHASES[current].label}`}>
+      {PHASES.map((p, i) => (
+        <li key={p.key} className={i < current ? "is-done" : i === current ? "is-current" : undefined}>
+          <span className="phase-label">{p.label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}

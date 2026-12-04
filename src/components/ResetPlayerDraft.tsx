@@ -21,7 +21,6 @@ export function ResetPlayerDraft({ matchdayId, number }: { matchdayId: number; n
         return;
       }
       dialog.current?.close();
-      router.push(`/spieltag/${number}/thesen-draft`);
       router.refresh();
     });
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { assignTheses, splitTheses, validateTheses, type ClubInfo, type DraftThesis, type MatchInfo } from "@/lib/theses/parse";
-import { saveTheses } from "../actions";
+import { saveTheses } from "@/app/spieltag/[nummer]/actions";
 
 export interface EditorMatch extends MatchInfo {
   label: string;
@@ -170,7 +170,7 @@ export function ThesesEditor({
             {pending ? "Speichern …" : "Thesen speichern"}
           </button>
           {!dirty && rows.length === 12 && (
-            <Link className="btn btn-bent" href={`/spieltag/${number}/vorbereitung`}>
+            <Link className="btn btn-bent" href={`/admin/spieltag/${number}/vorbereitung`}>
               Weiter zur Spielvorbereitung
             </Link>
           )}

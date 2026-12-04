@@ -34,6 +34,6 @@ export async function uploadClubLogo(formData: FormData): Promise<UploadResult> 
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
-  revalidatePath("/vereine");
+  revalidatePath("/admin/vereine");
   return { ok: true };
 }

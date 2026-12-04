@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useMemo, useState, useTransition, type DragEvent } from "react";
 import { picksInARow, snakeTurn } from "@/lib/scoring/assemble";
 import { THESIS_FIELD_ORDER } from "@/lib/scoring/theses";
@@ -8,10 +7,9 @@ import type { QuestionValue, ThesisField } from "@/lib/scoring/types";
 import { createClient } from "@/lib/supabase/client";
 import { useRealtime } from "@/lib/supabase/realtime";
 import { QUESTION_LABELS, QUESTION_SHORT } from "@/lib/ui/prep-labels";
-import { StartDraftButton } from "@/components/StartDraftButton";
 import { HandoverOverlay } from "@/components/HandoverOverlay";
 import { draftActor, handoverTo } from "@/lib/matchday/single-device";
-import { makeThesisPick } from "../actions";
+import { makeThesisPick } from "@/app/spieltag/[nummer]/actions";
 
 type Manager = "bent" | "bjoern";
 
@@ -41,7 +39,6 @@ const NAME: Record<Manager, string> = { bent: "Bent", bjoern: "Björn" };
 
 export function DraftBoard({
   matchdayId,
-  number,
   me,
   starter,
   questionValue,
@@ -53,7 +50,6 @@ export function DraftBoard({
   singleDevice = false,
 }: {
   matchdayId: number;
-  number: number;
   me: Manager | null;
   starter: Manager;
   questionValue: QuestionValue;
@@ -298,15 +294,7 @@ export function DraftBoard({
           {done ? (
             <div className="done-bar">
               <span>Alle 10 Thesen sind gesetzt. Als Nächstes der Spieler-Draft, {NAME[starter === "bent" ? "bjoern" : "bent"]} beginnt.</span>
-              {playerDraftStarted ? (
-                <Link className={`btn btn-${starter === "bent" ? "bjoern" : "bent"}`} href={`/spieltag/${number}/spieler-draft`}>
-                  Zum Spieler-Draft
-                </Link>
-              ) : locked ? (
-                <span className="muted">Deadline vorbei</span>
-              ) : (
-                <StartDraftButton matchdayId={matchdayId} number={number} kind="spieler" className={`btn btn-${starter === "bent" ? "bjoern" : "bent"}`} />
-              )}
+              <span className="muted">{playerDraftStarted ? "Der Spieler-Draft läuft." : locked ? "Deadline vorbei" : "Bent startet ihn gleich."}</span>
             </div>
           ) : (
             <span className="muted" style={{ fontSize: 12 }}>
@@ -340,11 +328,6 @@ export function DraftBoard({
           ))}
           {pool.length === 0 && <span className="faint">Alle Thesen vergeben.</span>}
           {done && pool.length > 0 && <span className="faint" style={{ fontSize: 12 }}>Diese {pool.length} bleiben übrig.</span>}
-          {done && (
-            <Link className="btn btn-secondary" href={`/spieltag/${number}/thesen`}>
-              Alle Thesen ansehen
-            </Link>
-          )}
         </aside>
       </div>
     </>

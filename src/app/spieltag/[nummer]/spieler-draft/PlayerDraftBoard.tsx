@@ -13,7 +13,7 @@ import { PIECE_LABEL, PIECE_ORDER, POSITION_LABEL, POSITION_ORDER, pieceRole, ty
 import { HandoverOverlay } from "@/components/HandoverOverlay";
 import { PieceInfo } from "@/components/PieceInfo";
 import { draftActor, handoverTo } from "@/lib/matchday/single-device";
-import { makePlayerPick } from "../actions";
+import { makePlayerPick } from "@/app/spieltag/[nummer]/actions";
 
 type Manager = "bent" | "bjoern";
 
@@ -313,6 +313,8 @@ export function PlayerDraftBoard({
       ? "Deadline vorbei, Draft gesperrt"
       : `${myTurn && !shared ? "Du bist" : `${NAME[turn!]} ist`} am Zug · ${inARow} Spieler setzen`;
   const sel = selPlayer !== null ? playerById.get(selPlayer) : null;
+  // Hauptansicht: Spielerauswahl nur, wenn man gerade setzen darf
+  const showPool = myTurn;
 
   return (
     <>
@@ -339,7 +341,7 @@ export function PlayerDraftBoard({
         </span>
       </div>
 
-      <div className="draft-layout">
+      <div className={`draft-layout${showPool ? "" : " no-pool"}`}>
         <div className="draft-main">
           <div className="draft-scroll">
             <div className="draft-board">
@@ -420,6 +422,7 @@ export function PlayerDraftBoard({
           )}
         </div>
 
+        {showPool && (
         <aside className="draft-pool player-pool">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
             <h2 className="panel-title">Spieler wählen</h2>
@@ -519,6 +522,7 @@ export function PlayerDraftBoard({
             )}
           </div>
         </aside>
+        )}
       </div>
     </>
   );

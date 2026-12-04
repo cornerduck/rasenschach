@@ -9,7 +9,7 @@ import type { KnightCategory, QuestionValue } from "@/lib/scoring/types";
 import { KNIGHT_ORDER, QUESTION_EXPLAIN, QUESTION_LABELS, QUESTION_ORDER, knightExplain } from "@/lib/ui/prep-labels";
 import { StartDraftButton } from "@/components/StartDraftButton";
 import { useRealtime } from "@/lib/supabase/realtime";
-import { resetPrep, spinWheel, tossCoin, type PrepResult, type PrepState } from "../actions";
+import { resetPrep, spinWheel, tossCoin, type PrepResult, type PrepState } from "@/app/spieltag/[nummer]/actions";
 
 type Manager = "bent" | "bjoern";
 
@@ -222,13 +222,13 @@ export function PrepBoard({
           ))}
         </ul>
         {thesesCount < 12 && (
-          <Link className="btn btn-secondary" href={`/spieltag/${number}/thesen`}>
+          <Link className="btn btn-secondary" href={`/admin/spieltag/${number}/thesen`}>
             Zu den Thesen
           </Link>
         )}
         {draftStarted ? (
-          <Link className="btn btn-bent" href={`/spieltag/${number}/thesen-draft`}>
-            Zum Thesen-Draft
+          <Link className="btn btn-bent" href={`/spieltag/${number}`}>
+            Zum Draft (Hauptansicht)
           </Link>
         ) : ready.every((r) => r.done) ? (
           <StartDraftButton matchdayId={matchdayId} number={number} />

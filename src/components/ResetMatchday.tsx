@@ -22,7 +22,6 @@ export function ResetMatchday({ matchdayId, number }: { matchdayId: number; numb
         return;
       }
       dialog.current?.close();
-      router.push(`/spieltag/${number}/thesen`);
       router.refresh();
     });
 

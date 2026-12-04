@@ -30,7 +30,7 @@ export function StartDraftButton({
           startTransition(async () => {
             setError(null);
             const res = kind === "thesen" ? await startThesisDraft(matchdayId) : await startPlayerDraft(matchdayId);
-            if (res.ok) router.push(`/spieltag/${number}/${kind === "thesen" ? "thesen-draft" : "spieler-draft"}`);
+            if (res.ok) router.push(`/spieltag/${number}`);
             else setError(res.error);
           })
         }

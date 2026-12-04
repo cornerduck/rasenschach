@@ -32,7 +32,7 @@ export interface NextStep {
   detail: string;
   action: {
     label: string;
-    /** Pfad unterhalb von /spieltag/N, leer = Übersicht des Spieltags */
+    /** Ziel: "" = Hauptansicht des Spieltags; "admin" = Admin-Seite des Spieltags; "thesen" | "vorbereitung" | "werte" = Admin-Unterseite */
     path: string;
     /** Farbe des Knopfs: eigene Farbe, die des anderen oder neutral */
     tone: Manager | "neutral";
@@ -89,27 +89,32 @@ export function nextStep(r: MatchdayResult, v: Viewer): NextStep {
   switch (r.status) {
     case "vorbereitung": {
       const theses = r.progress.theses ?? (r.progress.prep > 0 ? 12 : 0);
+      const wait = (detail: string): NextStep => ({ ...base, countdown: true, status: "Vorbereitung", detail, action: watch("Bent bereitet vor", "") });
       if (theses < 12) {
         const detail = `${theses} von 12 Thesen eingetragen.`;
-        return v.isAdmin
-          ? { ...base, countdown: true, status: "Vorbereitung", detail, action: doIt("Thesen eintragen", "thesen") }
-          : { ...base, countdown: true, status: "Vorbereitung", detail: `${detail} Bent trägt sie ein.`, action: watch("Bent trägt Thesen ein", "vorbereitung") };
+        return v.isAdmin ? { ...base, countdown: true, status: "Vorbereitung", detail, action: doIt("Thesen eintragen", "thesen") } : wait(`${detail} Bent bereitet den Spieltag vor.`);
       }
       if (r.progress.prep < 4) {
-        return { ...base, countdown: true, status: "Vorbereitung", detail: "Münzwurf und Räder fehlen noch.", action: doIt("Münzwurf und Räder", "vorbereitung") };
+        return v.isAdmin
+          ? { ...base, countdown: true, status: "Vorbereitung", detail: "Münzwurf und Räder fehlen noch.", action: doIt("Münzwurf und Räder", "vorbereitung") }
+          : wait("Thesen sind da. Bent dreht die Räder und wirft die Münze.");
       }
-      return { ...base, countdown: true, status: "Vorbereitet", detail: "Alles bereit. Wer startet, nimmt den anderen mit.", action: doIt("Thesen-Draft starten", "thesen-draft") };
+      return v.isAdmin
+        ? { ...base, countdown: true, status: "Vorbereitet", detail: "Alles bereit für den Thesen-Draft.", action: doIt("Thesen-Draft starten", "admin") }
+        : { ...base, countdown: true, status: "Vorbereitet", detail: "Alles bereit. Bent startet den Thesen-Draft.", action: watch("Gleich geht es los", "") };
     }
     case "thesen_draft":
-      return draftTurn("Thesen", "thesen-draft", r.progress.thesisPicks);
+      return draftTurn("Thesen", "", r.progress.thesisPicks);
     case "spieler_draft":
-      if (r.turn) return draftTurn("Spieler", "spieler-draft", r.progress.playerPicks);
+      if (r.turn) return draftTurn("Spieler", "", r.progress.playerPicks);
       if (r.progress.playerPicks === 0) {
-        return { ...base, countdown: true, status: "Thesen-Draft fertig", detail: "Der Spieler-Draft kann starten.", action: doIt("Spieler-Draft starten", "spieler-draft") };
+        return v.isAdmin
+          ? { ...base, countdown: true, status: "Thesen-Draft fertig", detail: "Der Spieler-Draft kann starten.", action: doIt("Spieler-Draft starten", "admin") }
+          : { ...base, countdown: true, status: "Thesen-Draft fertig", detail: "Bent startet gleich den Spieler-Draft.", action: watch("Zum Spieltag", "") };
       }
-      return { ...base, countdown: true, status: "Drafts fertig", detail: "Alle Figuren stehen. Warten auf den Anstoß.", action: watch("Aufstellung ansehen", "spielfeld") };
+      return { ...base, countdown: true, status: "Drafts fertig", detail: "Alle Figuren stehen. Warten auf den Anstoß.", action: watch("Aufstellung ansehen", "") };
     case "laeuft":
-      return { ...base, status: "Spiele laufen", detail: "Punkte erscheinen live, sobald Werte da sind.", action: watch("Zum Spielfeld", "spielfeld") };
+      return { ...base, status: "Spiele laufen", detail: "Punkte erscheinen live, sobald Werte da sind.", action: watch("Zum Spieltag", "") };
     case "auswertung": {
       const t = evaluationTodo(r);
       const work = [
@@ -126,20 +131,20 @@ export function nextStep(r: MatchdayResult, v: Viewer): NextStep {
         if (t.unconfirmed[partner]) {
           const detail = `${NAME[partner]} muss noch ${plural(t.unconfirmed[partner], "These", "Thesen")} bestätigen.`;
           return v.singleDevice
-            ? { ...base, status: "Auswertung", detail, action: { label: `Für ${NAME[partner]} bestätigen`, path: "spielfeld", tone: partner, primary: true } }
-            : { ...base, status: "Auswertung", detail, action: { label: `${NAME[partner]} muss bestätigen`, path: "spielfeld", tone: partner, primary: false } };
+            ? { ...base, status: "Auswertung", detail, action: { label: `Für ${NAME[partner]} bestätigen`, path: "", tone: partner, primary: true } }
+            : { ...base, status: "Auswertung", detail, action: { label: `${NAME[partner]} muss bestätigen`, path: "", tone: partner, primary: false } };
         }
-        return { ...base, status: "Auswertung fertig", detail: "Alles erfasst und bestätigt.", action: doIt("Spieltag abschließen", "werte") };
+        return { ...base, status: "Auswertung fertig", detail: "Alles erfasst und bestätigt.", action: doIt("Spieltag abschließen", "admin") };
       }
       if (me && t.unconfirmed[me]) {
-        return { ...base, status: "Auswertung", detail: `${plural(t.unconfirmed[me], "These wartet", "Thesen warten")} auf deine Bestätigung.`, action: doIt("Thesen bestätigen", "spielfeld") };
+        return { ...base, status: "Auswertung", detail: `${plural(t.unconfirmed[me], "These wartet", "Thesen warten")} auf deine Bestätigung.`, action: doIt("Thesen bestätigen", "") };
       }
-      if (work.length) return { ...base, status: "Auswertung", detail: `${work.join(" · ")}. Bent trägt ein.`, action: watch("Bent trägt Werte ein", "spielfeld") };
-      if (me && t.unconfirmed[other(me)]) return { ...base, status: "Auswertung", detail: `${NAME[other(me)]} muss noch bestätigen.`, action: watch(`${NAME[other(me)]} muss bestätigen`, "spielfeld") };
-      return { ...base, status: "Auswertung fertig", detail: "Bent muss den Spieltag noch freigeben.", action: watch("Bent schließt ab", "spielfeld") };
+      if (work.length) return { ...base, status: "Auswertung", detail: `${work.join(" · ")}. Bent trägt ein.`, action: watch("Bent trägt Werte ein", "") };
+      if (me && t.unconfirmed[other(me)]) return { ...base, status: "Auswertung", detail: `${NAME[other(me)]} muss noch bestätigen.`, action: watch(`${NAME[other(me)]} muss bestätigen`, "") };
+      return { ...base, status: "Auswertung fertig", detail: "Bent muss den Spieltag noch freigeben.", action: watch("Bent schließt ab", "") };
     }
     case "abgeschlossen":
-      return { ...base, status: "Abgeschlossen", detail: "Der Spieltag ist gewertet.", action: watch("Ergebnis ansehen", "spielfeld") };
+      return { ...base, status: "Abgeschlossen", detail: "Der Spieltag ist gewertet.", action: watch("Ergebnis ansehen", "") };
   }
 }
 
@@ -172,18 +177,16 @@ export function phaseOfContext(c: {
   return "spieler_draft";
 }
 
-/** Wohin führt ein Schritt der Leiste? */
-export function phasePath(p: Phase, isAdmin: boolean): string {
-  switch (p) {
-    case "vorbereitung":
-      return "vorbereitung";
-    case "thesen_draft":
-      return "thesen-draft";
-    case "spieler_draft":
-      return "spieler-draft";
-    case "auswertung":
-      return isAdmin ? "werte" : "spielfeld";
-    default:
-      return "spielfeld";
-  }
+/** Wohin führt ein Schritt der Leiste im Admin-Bereich? Vorbereitung und Auswertung haben eigene Admin-Seiten, alles andere läuft in der Hauptansicht. */
+export function phaseHref(p: Phase, number: number): string {
+  if (p === "vorbereitung") return `/admin/spieltag/${number}/vorbereitung`;
+  if (p === "auswertung") return `/admin/spieltag/${number}/werte`;
+  return `/spieltag/${number}`;
+}
+
+/** Adresse zum Knopf des nächsten Schritts */
+export function stepHref(number: number, path: string): string {
+  if (path === "admin") return `/admin/spieltag/${number}`;
+  if (path === "thesen" || path === "vorbereitung" || path === "werte") return `/admin/spieltag/${number}/${path}`;
+  return `/spieltag/${number}`;
 }

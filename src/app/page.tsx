@@ -8,7 +8,6 @@ import { StandingChart } from "@/components/StandingChart";
 import { cumulative, leadText } from "@/lib/stats/lead";
 import { getMe } from "@/lib/session";
 import { SeasonSelect } from "@/components/SeasonSelect";
-import { SyncStatus } from "@/components/SyncStatus";
 import { getSeasonStandings } from "@/lib/scoring/repository";
 import { seasonStats } from "@/lib/stats/season-stats";
 import { createClient } from "@/lib/supabase/server";
@@ -116,8 +115,6 @@ async function SeasonOverview({ searchParams }: { searchParams: PageProps<"/">["
         </div>
         {curve.length > 1 && <StandingChart points={curve} />}
       </section>
-
-      {!season.is_archived && <SyncStatus />}
 
       <div className="tiles">
         {tiles.map((t) => (

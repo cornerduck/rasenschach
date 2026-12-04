@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ManagerResult, MatchdayResult, PlayerResult, ThesisResult } from "@/lib/scoring/assemble";
-import { formatCountdown, nextStep, phaseOfContext, phasePath, type Viewer } from "./next-step";
+import { formatCountdown, nextStep, phaseHref, phaseOfContext, stepHref, type Viewer } from "./next-step";
 
 const m = (theses: ThesisResult[] = [], players: PlayerResult[] = []): ManagerResult => ({ thesisPoints: 0, playerPoints: 0, total: 0, openTheses: 0, theses, players });
 const r = (o: Partial<MatchdayResult>): MatchdayResult => ({
@@ -21,15 +21,18 @@ describe("Nächster Schritt: Vorbereitung", () => {
   it("Thesen fehlen: Bent trägt ein, Björn wartet", () => {
     const x = r({ progress: { prep: 0, thesisPicks: 0, playerPicks: 0, theses: 5 } });
     expect(nextStep(x, BENT).action).toMatchObject({ label: "Thesen eintragen", path: "thesen", primary: true });
-    expect(nextStep(x, BJOERN).action).toMatchObject({ label: "Bent trägt Thesen ein", primary: false });
+    expect(nextStep(x, BJOERN).action).toMatchObject({ label: "Bent bereitet vor", path: "", primary: false });
     expect(nextStep(x, BENT).countdown).toBe(true);
   });
-  it("Thesen da, Münzwurf/Räder fehlen: beide dürfen", () => {
+  it("Thesen da, Münzwurf/Räder fehlen: nur der Admin bereitet vor", () => {
     const x = r({ progress: { prep: 2, thesisPicks: 0, playerPicks: 0, theses: 12 } });
-    expect(label(x, BJOERN)).toBe("Münzwurf und Räder");
+    expect(nextStep(x, BENT).action).toMatchObject({ label: "Münzwurf und Räder", path: "vorbereitung" });
+    expect(nextStep(x, BJOERN).action).toMatchObject({ label: "Bent bereitet vor", primary: false });
   });
-  it("vorbereitet: Draft starten", () => {
-    expect(label(r({ progress: { prep: 4, thesisPicks: 0, playerPicks: 0, theses: 12 } }), BENT)).toBe("Thesen-Draft starten");
+  it("vorbereitet: nur der Admin startet den Draft", () => {
+    const x = r({ progress: { prep: 4, thesisPicks: 0, playerPicks: 0, theses: 12 } });
+    expect(nextStep(x, BENT).action).toMatchObject({ label: "Thesen-Draft starten", path: "admin" });
+    expect(nextStep(x, BJOERN).action).toMatchObject({ label: "Gleich geht es los", primary: false });
   });
 });
 
@@ -48,10 +51,12 @@ describe("Nächster Schritt: Drafts", () => {
     expect(s.detail).toContain("du ziehst für Björn");
   });
   it("Spieler-Draft noch nicht gestartet bzw. fertig", () => {
-    expect(label(r({ status: "spieler_draft", progress: { prep: 4, thesisPicks: 10, playerPicks: 0 } }), BJOERN)).toBe("Spieler-Draft starten");
+    const waiting = r({ status: "spieler_draft", progress: { prep: 4, thesisPicks: 10, playerPicks: 0 } });
+    expect(nextStep(waiting, BENT).action).toMatchObject({ label: "Spieler-Draft starten", path: "admin" });
+    expect(nextStep(waiting, BJOERN).action.primary).toBe(false);
     const done = nextStep(r({ status: "spieler_draft", progress: { prep: 4, thesisPicks: 10, playerPicks: 10 } }), BENT);
     expect(done.status).toBe("Drafts fertig");
-    expect(done.action.path).toBe("spielfeld");
+    expect(done.action.path).toBe("");
   });
 });
 
@@ -66,7 +71,7 @@ describe("Nächster Schritt: Auswertung", () => {
   it("Björn muss bestätigen", () => {
     const x = r({ status: "auswertung", bent: m([th(true, true, false)], [pl()]) });
     expect(nextStep(x, BENT).action).toMatchObject({ label: "Björn muss bestätigen", primary: false });
-    expect(nextStep(x, BJOERN).action).toMatchObject({ label: "Thesen bestätigen", path: "spielfeld", primary: true });
+    expect(nextStep(x, BJOERN).action).toMatchObject({ label: "Thesen bestätigen", path: "", primary: true });
     expect(nextStep(x, { ...BENT, singleDevice: true }).action).toMatchObject({ label: "Für Björn bestätigen", primary: true });
   });
   it("alles fertig: Bent schließt ab", () => {
@@ -97,8 +102,14 @@ describe("Fortschrittsleiste: Schritt aus dem Seitenkontext", () => {
     expect(phaseOfContext({ ...c, deadlinePassed: true, allFinished: true })).toBe("auswertung");
     expect(phaseOfContext({ ...c, closedAt: "2026-12-01" })).toBe("abgeschlossen");
   });
-  it("Auswertung führt Bent zu den Werten, Björn zum Spielfeld", () => {
-    expect(phasePath("auswertung", true)).toBe("werte");
-    expect(phasePath("auswertung", false)).toBe("spielfeld");
+  it("Leiste im Admin-Bereich: Vorbereitung und Auswertung haben Admin-Seiten", () => {
+    expect(phaseHref("vorbereitung", 12)).toBe("/admin/spieltag/12/vorbereitung");
+    expect(phaseHref("auswertung", 12)).toBe("/admin/spieltag/12/werte");
+    expect(phaseHref("thesen_draft", 12)).toBe("/spieltag/12");
+  });
+  it("Knöpfe: Spielaktionen in die Hauptansicht, Verwaltung in den Admin-Bereich", () => {
+    expect(stepHref(12, "")).toBe("/spieltag/12");
+    expect(stepHref(12, "admin")).toBe("/admin/spieltag/12");
+    expect(stepHref(12, "werte")).toBe("/admin/spieltag/12/werte");
   });
 });

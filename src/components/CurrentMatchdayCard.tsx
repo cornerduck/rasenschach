@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { MatchdayResult } from "@/lib/scoring/assemble";
 import { formatKickoff } from "@/lib/matchday/load";
-import { PHASES, phaseIndex, nextStep, type Viewer } from "@/lib/ui/next-step";
+import { PHASES, phaseIndex, nextStep, stepHref, type Viewer } from "@/lib/ui/next-step";
 import { Countdown } from "./Countdown";
 
 /** Große Karte ganz oben auf der Saisonübersicht: Stand des aktuellen Spieltags und ein Knopf für den nächsten Schritt */
@@ -10,7 +10,7 @@ export function CurrentMatchdayCard({ result, viewer, now }: { result: MatchdayR
   const idx = phaseIndex(step.phase);
   const a = step.action;
   const btn = a.primary ? (a.tone === "bjoern" ? "btn btn-bjoern" : a.tone === "bent" ? "btn btn-bent" : "btn btn-primary") : "btn btn-secondary";
-  const href = `/spieltag/${result.number}${a.path ? `/${a.path}` : ""}`;
+  const href = stepHref(result.number, a.path);
   return (
     <section className={`current-card${a.primary && a.tone !== "neutral" ? ` tone-${a.tone}` : ""}`} aria-label={`Aktueller Spieltag ${result.number}`}>
       <div className="current-main">
