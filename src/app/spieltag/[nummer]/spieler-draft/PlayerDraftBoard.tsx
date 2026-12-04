@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useRealtime } from "@/lib/supabase/realtime";
 import { PIECE_LABEL, PIECE_ORDER, POSITION_LABEL, POSITION_ORDER, pieceRole, type Position } from "@/lib/ui/pieces";
 import { HandoverOverlay } from "@/components/HandoverOverlay";
+import { PieceInfo } from "@/components/PieceInfo";
 import { draftActor, handoverTo } from "@/lib/matchday/single-device";
 import { makePlayerPick } from "../actions";
 
@@ -54,7 +55,7 @@ const MAX_LIST = 80;
 /** Warum darf ich diesen Spieler gerade nicht nehmen? null = frei */
 function blockReason(p: DraftPlayer, me: Manager | null, takenBy: Manager | undefined, limit: number): string | null {
   if (takenBy) return takenBy === me ? "gesetzt" : `bei ${NAME[takenBy]}`;
-  if (me && p.used[me] >= limit) return `${p.used[me]}/${limit}`;
+  if (me && p.used[me] >= limit) return `${p.used[me]}/${limit} eingesetzt`;
   return null;
 }
 
@@ -345,7 +346,10 @@ export function PlayerDraftBoard({
               <div className="draft-row">
                 {PIECE_ORDER.map((piece) => (
                   <div key={piece} className="draft-head">
-                    <span className="draft-head-v piece-head">{PIECE_LABEL[piece]}</span>
+                    <span className="draft-head-v piece-head">
+                      {PIECE_LABEL[piece]}
+                      <PieceInfo piece={piece} knight={knight} matchdayId={matchdayId} />
+                    </span>
                     <span className="label-small muted">{pieceRole(piece, knight)}</span>
                   </div>
                 ))}
@@ -477,7 +481,7 @@ export function PlayerDraftBoard({
               const blocked = blockReason(p, viewer, takenBy.get(p.id), limit);
               const wrongForPiece = !fits(p.id, selPiece);
               const disabled = !myTurn || !!blocked || wrongForPiece;
-              const usage = viewer ? `${p.used[viewer]}/${limit}` : "";
+              const usage = viewer ? `${singleDevice && viewer !== me ? `${NAME[viewer]}: ` : ""}${p.used[viewer]}/${limit} eingesetzt` : "";
               return (
                 <button
                   key={p.id}

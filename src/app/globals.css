@@ -2664,3 +2664,45 @@ a.tile-link:focus-visible {
   }
 }
 
+/* Info-Symbol an Figuren mit Punkteregeln */
+.piece-info {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0;
+  border: 1px solid var(--text-faint);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font: italic 700 11px/1 Georgia, serif;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.piece-info:hover,
+.piece-info:focus-visible {
+  border-color: var(--text);
+  color: var(--text);
+}
+.piece-rules {
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 14px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+}
+.piece-rules::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+.piece-rules ul {
+  margin: 8px 0 12px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-muted);
+}
