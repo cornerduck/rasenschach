@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { ClubLogo } from "@/components/ClubLogo";
 import { currentSeason } from "@/lib/matchday/load";
-import { getMe } from "@/lib/session";
+import { getMe, requireAdmin } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { clubLogo, ownLogoUrl } from "@/lib/ui/club";
 import { LogoUpload } from "./LogoUpload";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Vereine · Rasenschach" };
 export default function ClubsPage() {
   return (
     <>
-      <AppHeader active="saison" />
+      <AppHeader active="admin" />
       <main className="page">
         <Suspense fallback={<div className="skeleton" style={{ minHeight: 400 }} />}>
           <Clubs />
@@ -37,6 +37,7 @@ type Club = {
 };
 
 async function Clubs() {
+  await requireAdmin();
   const db = await createClient();
   const [me, season] = await Promise.all([getMe(), currentSeason(db)]);
   if (!me?.isAdmin) {

@@ -7,7 +7,7 @@ import { ClubLogo } from "@/components/ClubLogo";
 import { MatchdayHeader } from "@/components/MatchdayHeader";
 import { clubLogo } from "@/lib/ui/club";
 import { formatKickoff, loadMatchday, type MatchdayContext } from "@/lib/matchday/load";
-import { getMe } from "@/lib/session";
+import { getMe, requireAdmin } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import type { DraftThesis } from "@/lib/theses/parse";
 import { ThesesEditor } from "./ThesesEditor";
@@ -25,6 +25,7 @@ export default function ThesesPage({ params }: PageProps<"/admin/spieltag/[numme
 const matchLabel = (m: MatchdayContext["matches"][number]) => `${m.home.short_name} – ${m.away.short_name} · ${formatKickoff(m.kickoff)}`;
 
 async function ThesesContent({ params }: { params: PageProps<"/admin/spieltag/[nummer]/thesen">["params"] }) {
+  await requireAdmin();
   const { nummer } = await params;
   const number = Number(nummer);
   if (!Number.isInteger(number)) notFound();

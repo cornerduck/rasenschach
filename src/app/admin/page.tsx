@@ -8,6 +8,7 @@ import type { MatchdayResult } from "@/lib/scoring/assemble";
 import { getSeasonStandings } from "@/lib/scoring/repository";
 import { createClient } from "@/lib/supabase/server";
 import { nextStep, stepHref } from "@/lib/ui/next-step";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Admin · Rasenschach" };
 
@@ -54,6 +55,7 @@ const STATUS: Record<MatchdayResult["status"], string> = {
 };
 
 async function Overview() {
+  await requireAdmin();
   const db = await createClient();
   const season = await currentSeason(db);
   if (!season) return <p className="muted">Noch keine Saison. Erst den Spielplan abgleichen (unten).</p>;

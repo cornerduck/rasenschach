@@ -13,7 +13,7 @@ import { RESULT_SOURCE, teamConceded, type Manager, type PlayerResult } from "@/
 import { leagueTopN } from "@/lib/scoring/league";
 import { THESIS_FIELD_ORDER } from "@/lib/scoring/theses";
 import type { ThesisField } from "@/lib/scoring/types";
-import { getMe } from "@/lib/session";
+import { getMe, requireAdmin } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { leagueKeysFor, leagueLabel, leagueUnit, signed, statKeysFor, statMeta } from "@/lib/ui/evaluation";
 import { FOTMOB_FIXTURES_URL, evaluationProgress, fixtureLabel, progressText, requiredStatKeys } from "@/lib/ui/evaluation-progress";
@@ -36,6 +36,7 @@ const FIELD_LABEL: Record<ThesisField, string> = { plus_minus_3: "+/−3", minus
 const SOURCE_LABEL: Record<string, string> = { openligadb: "OpenLigaDB", sofascore: "Sofascore", csv: "CSV", [RESULT_SOURCE]: "aus dem Ergebnis" };
 
 async function ValuesContent({ params }: { params: PageProps<"/admin/spieltag/[nummer]/werte">["params"] }) {
+  await requireAdmin();
   const { nummer } = await params;
   const number = Number(nummer);
   if (!Number.isInteger(number)) notFound();

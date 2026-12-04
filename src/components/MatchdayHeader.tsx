@@ -67,7 +67,7 @@ export function MatchdayHeader({ number, step, ctx }: { number: number; step: St
           })}
         </ol>
         <span className="muted" style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <SingleDeviceToggle matchdayId={ctx.matchday.id} on={ctx.matchday.singleDevice} isAdmin />
+          {step !== "uebersicht" && <SingleDeviceToggle matchdayId={ctx.matchday.id} on={ctx.matchday.singleDevice} isAdmin />}
           {step !== "uebersicht" && <Link href={`/admin/spieltag/${number}`}>Spieltag-Übersicht</Link>}
           <Link href={`/spieltag/${number}`}>Zur Hauptansicht</Link>
         </span>

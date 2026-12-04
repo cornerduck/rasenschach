@@ -15,6 +15,7 @@ import { KNIGHT_CATEGORIES } from "@/lib/scoring/players";
 import { createClient } from "@/lib/supabase/server";
 import { evaluationTodo, nextStep, stepHref } from "@/lib/ui/next-step";
 import { QUESTION_LABELS } from "@/lib/ui/prep-labels";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Spieltag verwalten · Rasenschach" };
 
@@ -29,6 +30,7 @@ export default function AdminMatchdayPage({ params }: PageProps<"/admin/spieltag
 const NAME = { bent: "Bent", bjoern: "Björn" } as const;
 
 async function Content({ params }: { params: PageProps<"/admin/spieltag/[nummer]">["params"] }) {
+  await requireAdmin();
   const { nummer } = await params;
   const number = Number(nummer);
   if (!Number.isInteger(number)) notFound();
@@ -126,7 +128,7 @@ async function Content({ params }: { params: PageProps<"/admin/spieltag/[nummer]
             <h2 className="panel-title">3 · Auswertung</h2>
             <ul className="checklist">
               {row(ctx.matches.length > 0 && finished === ctx.matches.length, `Spiele beendet: ${finished} von ${ctx.matches.length}`)}
-              {row(started && todo.unresolved === 0, `Thesen aufgelöst: ${todo.unresolved === 0 ? "alle" : `${todo.unresolved} offen`}`)}
+              {row(started && ctx.thesisPickCount > 0 && todo.unresolved === 0, `Thesen aufgelöst: ${ctx.thesisPickCount === 0 ? "noch keine gesetzt" : todo.unresolved === 0 ? "alle" : `${todo.unresolved} offen`}`)}
               {row(started && todo.unconfirmed.bent + todo.unconfirmed.bjoern === 0, `Bestätigungen offen: Bent ${todo.unconfirmed.bent}, Björn ${todo.unconfirmed.bjoern}`)}
               {row(started && todo.playersMissing === 0 && todo.leagueMissing === 0, `Werte: ${todo.playersMissing} Spieler und ${todo.leagueMissing} ligaweite Werte fehlen`)}
             </ul>

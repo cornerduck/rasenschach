@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { MatchdayLive } from "@/components/MatchdayLive";
 import { MatchdayHeader } from "@/components/MatchdayHeader";
 import { formatKickoff, loadMatchday } from "@/lib/matchday/load";
-import { getMe } from "@/lib/session";
+import { getMe, requireAdmin } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { ResetMatchday } from "@/components/ResetMatchday";
 import { PrepBoard } from "./PrepBoard";
@@ -20,6 +20,7 @@ export default function PrepPage({ params }: PageProps<"/admin/spieltag/[nummer]
 }
 
 async function PrepContent({ params }: { params: PageProps<"/admin/spieltag/[nummer]/vorbereitung">["params"] }) {
+  await requireAdmin();
   const { nummer } = await params;
   const number = Number(nummer);
   if (!Number.isInteger(number)) notFound();

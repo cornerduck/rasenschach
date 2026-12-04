@@ -2934,6 +2934,10 @@ a.tile-link:focus-visible {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  /* nicht die Kartenrahmen von .side-bent/.side-bjoern übernehmen */
+  background: none;
+  border: 0;
+  padding: 0;
 }
 .hero-side.side-bent { align-items: flex-start; }
 .hero-side.side-bjoern { align-items: flex-end; text-align: right; }
@@ -2941,7 +2945,8 @@ a.tile-link:focus-visible {
   font-family: var(--font-display);
   font-weight: 800;
   font-size: clamp(36px, 7vw, 88px);
-  line-height: 0.95;
+  line-height: 1.05;
+  padding-top: 0.08em;
   letter-spacing: 0.01em;
 }
 .side-bent .hero-name { color: var(--bent-light); }
