@@ -46,7 +46,7 @@ async function ValuesContent({ params }: { params: PageProps<"/spieltag/[nummer]
   if (!me?.isAdmin) {
     return (
       <>
-        <MatchdayHeader number={number} step="spielfeld" mode={{ matchdayId: ctx.matchday.id, on: ctx.matchday.singleDevice, isAdmin: !!me?.isAdmin }} />
+        <MatchdayHeader number={number} step="werte" ctx={ctx} isAdmin={!!me?.isAdmin} />
         <main className="page">
           <div className="panel">
             <h1 className="panel-title">Nur für Bent</h1>
@@ -140,7 +140,7 @@ async function ValuesContent({ params }: { params: PageProps<"/spieltag/[nummer]
 
   return (
     <>
-      <MatchdayHeader number={number} step="spielfeld" mode={{ matchdayId: ctx.matchday.id, on: ctx.matchday.singleDevice, isAdmin: !!me?.isAdmin }} />
+      <MatchdayHeader number={number} step="werte" ctx={ctx} isAdmin={!!me?.isAdmin} />
       <MatchdayLive matchdayId={md.id} number={number} page="auswertung" />
       <main className="page">
         <div className="field-title">

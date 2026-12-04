@@ -2621,3 +2621,46 @@ a.tile-link:focus-visible {
 .chart-table summary { cursor: pointer; }
 .chart-table table { border-collapse: collapse; margin-top: 6px; }
 .chart-table th, .chart-table td { padding: 2px 12px 2px 0; text-align: left; font-variant-numeric: tabular-nums; }
+
+/* Fortschrittsleiste Spieltag */
+.progress-steps .step.is-done {
+  color: var(--text);
+  border-color: var(--text-faint);
+}
+.progress-steps .step.is-done .step-no {
+  color: var(--bent-light);
+}
+.progress-steps .step.is-current {
+  color: var(--bg);
+  background: var(--amber);
+  border-color: var(--amber);
+  font-weight: 600;
+}
+.progress-steps .step.is-future {
+  color: var(--text-faint);
+  border-color: var(--line);
+  border-style: dashed;
+}
+.progress-steps .step.is-viewing:not(.is-current) {
+  box-shadow: 0 0 0 2px var(--text);
+}
+.progress-steps .step.is-current.is-viewing {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--amber);
+}
+.progress-steps a.step:hover {
+  border-color: var(--text);
+}
+@media (max-width: 640px) {
+  .progress-steps {
+    gap: 4px;
+  }
+  .progress-steps .step {
+    padding: 6px 9px;
+    gap: 6px;
+  }
+  /* auf dem Handy nur aktueller und angezeigter Schritt mit Text */
+  .progress-steps .step:not(.is-current):not(.is-viewing) .step-label {
+    display: none;
+  }
+}
+

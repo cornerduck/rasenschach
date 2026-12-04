@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ManagerResult, MatchdayResult, PlayerResult, ThesisResult } from "@/lib/scoring/assemble";
-import { formatCountdown, nextStep, type Viewer } from "./next-step";
+import { formatCountdown, nextStep, phaseOfContext, phasePath, type Viewer } from "./next-step";
 
 const m = (theses: ThesisResult[] = [], players: PlayerResult[] = []): ManagerResult => ({ thesisPoints: 0, playerPoints: 0, total: 0, openTheses: 0, theses, players });
 const r = (o: Partial<MatchdayResult>): MatchdayResult => ({
@@ -83,5 +83,22 @@ describe("Countdown", () => {
     expect(formatCountdown(45 * 60_000 + 10_000)).toBe("45 Min");
     expect(formatCountdown(20_000)).toBe("20 Sek");
     expect(formatCountdown(0)).toBe("abgelaufen");
+  });
+});
+
+describe("Fortschrittsleiste: Schritt aus dem Seitenkontext", () => {
+  const c = { closedAt: null, deadlinePassed: false, allFinished: false, prepComplete: true, draftStarted: true, thesisPickCount: 0 };
+  it("Reihenfolge der Schritte", () => {
+    expect(phaseOfContext({ ...c, prepComplete: false })).toBe("vorbereitung");
+    expect(phaseOfContext({ ...c, draftStarted: false })).toBe("vorbereitung");
+    expect(phaseOfContext(c)).toBe("thesen_draft");
+    expect(phaseOfContext({ ...c, thesisPickCount: 10 })).toBe("spieler_draft");
+    expect(phaseOfContext({ ...c, deadlinePassed: true })).toBe("laeuft");
+    expect(phaseOfContext({ ...c, deadlinePassed: true, allFinished: true })).toBe("auswertung");
+    expect(phaseOfContext({ ...c, closedAt: "2026-12-01" })).toBe("abgeschlossen");
+  });
+  it("Auswertung führt Bent zu den Werten, Björn zum Spielfeld", () => {
+    expect(phasePath("auswertung", true)).toBe("werte");
+    expect(phasePath("auswertung", false)).toBe("spielfeld");
   });
 });

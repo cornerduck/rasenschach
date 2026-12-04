@@ -155,3 +155,35 @@ export function formatCountdown(ms: number): string {
   if (m > 0) return `${m} Min`;
   return `${Math.max(1, Math.floor(ms / 1000))} Sek`;
 }
+
+/** Schritt eines Spieltags aus dem Seitenkontext (gleiche Regeln wie matchdayStatus) */
+export function phaseOfContext(c: {
+  closedAt: string | null;
+  deadlinePassed: boolean;
+  allFinished: boolean;
+  prepComplete: boolean;
+  draftStarted: boolean;
+  thesisPickCount: number;
+}): Phase {
+  if (c.closedAt) return "abgeschlossen";
+  if (c.deadlinePassed) return c.allFinished ? "auswertung" : "laeuft";
+  if (!c.prepComplete || !c.draftStarted) return "vorbereitung";
+  if (c.thesisPickCount < 10) return "thesen_draft";
+  return "spieler_draft";
+}
+
+/** Wohin führt ein Schritt der Leiste? */
+export function phasePath(p: Phase, isAdmin: boolean): string {
+  switch (p) {
+    case "vorbereitung":
+      return "vorbereitung";
+    case "thesen_draft":
+      return "thesen-draft";
+    case "spieler_draft":
+      return "spieler-draft";
+    case "auswertung":
+      return isAdmin ? "werte" : "spielfeld";
+    default:
+      return "spielfeld";
+  }
+}

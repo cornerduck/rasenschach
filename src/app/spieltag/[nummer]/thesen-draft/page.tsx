@@ -34,7 +34,7 @@ async function DraftContent({ params }: { params: PageProps<"/spieltag/[nummer]/
     const ready = ctx.prepComplete && !ctx.deadlinePassed && !md.closedAt;
     return (
       <>
-        <MatchdayHeader number={number} step="draft" mode={{ matchdayId: ctx.matchday.id, on: ctx.matchday.singleDevice, isAdmin: !!me?.isAdmin }} />
+        <MatchdayHeader number={number} step="draft" ctx={ctx} isAdmin={!!me?.isAdmin} />
         {/* wechselt live in den Draft, sobald der andere startet */}
         <MatchdayLive matchdayId={md.id} number={number} page="vorbereitung" />
         <main className="page">
@@ -68,7 +68,7 @@ async function DraftContent({ params }: { params: PageProps<"/spieltag/[nummer]/
 
   return (
     <>
-      <MatchdayHeader number={number} step="draft" mode={{ matchdayId: ctx.matchday.id, on: ctx.matchday.singleDevice, isAdmin: !!me?.isAdmin }} />
+      <MatchdayHeader number={number} step="draft" ctx={ctx} isAdmin={!!me?.isAdmin} />
       <MatchdayLive matchdayId={md.id} number={number} page="draft" playerStarted={ctx.playerDraftStarted} />
       <main className="page">
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
