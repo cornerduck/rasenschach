@@ -16,6 +16,7 @@ import type { ThesisField } from "@/lib/scoring/types";
 import { getMe } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { leagueKeysFor, leagueLabel, leagueUnit, signed, statKeysFor, statMeta } from "@/lib/ui/evaluation";
+import { FOTMOB_FIXTURES_URL, evaluationProgress, fixtureLabel, progressText, requiredStatKeys } from "@/lib/ui/evaluation-progress";
 import { PIECE_LABEL, PIECE_ORDER } from "@/lib/ui/pieces";
 import { QUESTION_LABELS } from "@/lib/ui/prep-labels";
 import { LeagueEditor, StatInput, ThesisResolver, WeeklySelect, type LeagueEntryModel, type ValueModel } from "./WerteForms";
@@ -95,6 +96,7 @@ async function ValuesContent({ params }: { params: PageProps<"/spieltag/[nummer]
 
   const valuesFor = (p: PlayerResult): ValueModel[] => {
     const club = ev.players.get(p.playerId)?.club?.id ?? null;
+    const required = requiredStatKeys(p.piece, md.knightCategory);
     return statKeysFor(p.piece, md.knightCategory).map((key) => {
       const meta = statMeta(key);
       const auto = statOf(p.playerId, key, false);
@@ -106,7 +108,7 @@ async function ValuesContent({ params }: { params: PageProps<"/spieltag/[nummer]
         if (c !== null) [autoValue, autoSource] = [c, "aus dem Ergebnis"];
       }
       if (autoValue === null && key === "goals" && teamConceded(rawMatches, club) !== null) [autoValue, autoSource] = [0, "OpenLigaDB"];
-      return { key, ...meta, auto: autoValue, autoSource, manual: manual ? Number(manual.value) : null };
+      return { key, ...meta, auto: autoValue, autoSource, manual: manual ? Number(manual.value) : null, required: required.includes(key) };
     });
   };
 
@@ -131,12 +133,16 @@ async function ValuesContent({ params }: { params: PageProps<"/spieltag/[nummer]
   const options = picks.map((p) => ({ playerId: p.playerId, label: `${ev.players.get(p.playerId)?.name ?? "#" + p.playerId} (${NAME[p.manager]}, ${PIECE_LABEL[p.piece]})` }));
 
   const finished = ctx.matches.filter((m) => m.is_finished).length;
-  const checklist = [
-    { ok: finished === ctx.matches.length && ctx.matches.length > 0, text: `Spiele beendet: ${finished} von ${ctx.matches.length}${finished < ctx.matches.length ? " (Nachholspiele abwarten)" : ""}` },
-    { ok: confirmed === theses.length, text: `Thesen von beiden bestätigt: ${confirmed} von ${theses.length}` },
-    { ok: r.missingLeagueStats.length === 0, text: r.missingLeagueStats.length ? `Ligaweit fehlt noch: ${r.missingLeagueStats.map(leagueLabel).join(", ")}` : "Ligaweite Werte eingetragen" },
-    { ok: r.unassignedScorers === 0, text: r.unassignedScorers ? `${r.unassignedScorers} Torschützen ohne Zuordnung (npm run torschuetzen)` : "Alle Torschützen zugeordnet" },
-  ];
+  const progress = evaluationProgress({
+    players: picks,
+    theses,
+    leagueKeys,
+    missingLeague: r.missingLeagueStats,
+    matches: { finished, total: ctx.matches.length },
+    unassignedScorers: r.unassignedScorers,
+  });
+  const matchOf = (clubId: number | undefined) => ctx.matches.find((m) => m.home.id === clubId || m.away.id === clubId);
+
 
   return (
     <>
@@ -168,6 +174,29 @@ async function ValuesContent({ params }: { params: PageProps<"/spieltag/[nummer]
         </div>
         {closed && <p className="muted">Der Spieltag ist abgeschlossen. Zum Ändern erst „Wieder öffnen“.</p>}
         {!closed && <SyncStatus />}
+
+        <section className="panel eval-progress" aria-label="Fortschritt der Auswertung">
+          <h2 className="panel-title">Checkliste</h2>
+          <ul className="progress-list">
+            {progress.map((item) => {
+              const ok = item.total > 0 && item.done >= item.total;
+              return (
+                <li key={item.key} className={ok ? "is-ok" : item.total === 0 ? "is-empty" : "is-open"}>
+                  <span className="progress-text">
+                    <span aria-hidden="true">{ok ? "✓" : "○"}</span> {progressText(item)}
+                    {item.note && <span className="muted"> · {item.note}</span>}
+                  </span>
+                  <span className="progress-bar" aria-hidden="true">
+                    <span style={{ width: `${item.total ? Math.round((item.done / item.total) * 100) : 0}%` }} />
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="stat-input-hint" style={{ margin: 0 }}>
+            Rot markiert = Pflichtwert fehlt. Abschließen geht erst, wenn alle Spiele beendet und alle Thesen von beiden bestätigt sind.
+          </p>
+        </section>
 
         <div className="values-layout">
           <section className="panel values-theses">
@@ -212,14 +241,22 @@ async function ValuesContent({ params }: { params: PageProps<"/spieltag/[nummer]
               <div className="values-players">
                 {picks.map((p) => {
                   const info = ev.players.get(p.playerId);
+                  const game = matchOf(info?.club?.id);
+                  const open = p.missing?.length ?? 0;
                   return (
-                    <div key={p.playerId} className={`value-row row-${p.manager}`}>
+                    <div key={p.playerId} className={`value-row row-${p.manager}${open ? " is-incomplete" : ""}`}>
                       <div className="value-who">
                         <span className="value-name">{info?.name ?? `Spieler #${p.playerId}`}</span>
                         <span className="muted" style={{ fontSize: 12 }}>
                           <span style={{ color: `var(--${p.manager}-light)` }}>{NAME[p.manager]}</span> · {PIECE_LABEL[p.piece]} · {info?.position} ·{" "}
                           {info?.club && <ClubLogo club={info.club.logo} size={14} decorative fallback="dot" />} {info?.club?.code}
                         </span>
+                        {open > 0 && <span className="missing-note">{open === 1 ? "1 Wert fehlt" : `${open} Werte fehlen`}</span>}
+                        {game && (
+                          <a className="fotmob-link" href={FOTMOB_FIXTURES_URL} target="_blank" rel="noopener noreferrer" title="FotMob-Spielplan öffnen und dort dieses Spiel suchen">
+                            FotMob ↗ <span className="muted">{fixtureLabel(game.home.code, game.away.code, game.kickoff)}</span>
+                          </a>
+                        )}
                       </div>
                       <div className="value-inputs">
                         {valuesFor(p).map((v) => (
@@ -267,19 +304,6 @@ async function ValuesContent({ params }: { params: PageProps<"/spieltag/[nummer]
               </div>
             </div>
 
-            <div className="panel">
-              <h2 className="panel-title">Abschluss</h2>
-              <ul className="checklist">
-                {checklist.map((c) => (
-                  <li key={c.text} className={c.ok ? "is-ok" : "is-open"}>
-                    {c.ok ? "✓" : "○"} {c.text}
-                  </li>
-                ))}
-              </ul>
-              <p className="stat-input-hint" style={{ margin: 0 }}>
-                Abschließen geht erst, wenn alle Spiele beendet und alle Thesen von beiden bestätigt sind. Danach zählt der Spieltagssieg in der Statistik.
-              </p>
-            </div>
           </section>
         </div>
       </main>

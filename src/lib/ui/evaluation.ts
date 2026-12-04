@@ -23,7 +23,7 @@ const BASE: Record<string, StatMeta> = {
   assists: { label: "Assists" },
   goals_conceded_on_pitch: { label: "Gegentore", hint: "nur während er auf dem Platz stand" },
   saves: { label: "Paraden" },
-  penalties_saved: { label: "Elfer gehalten" },
+  penalties_saved: { label: "Elfer gehalten", hint: "leer = 0" },
   distance_km: { label: "Laufleistung", unit: "km", decimal: true },
 };
 

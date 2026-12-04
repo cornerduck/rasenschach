@@ -65,6 +65,8 @@ export interface ValueModel {
   auto: number | null;
   autoSource: string | null;
   manual: number | null;
+  /** Pflichtwert: fehlt er, wird er rot markiert */
+  required?: boolean;
 }
 
 /** Ein Wert: automatisch (falls vorhanden) plus Eingabefeld zum Überschreiben. Speichert beim Verlassen des Feldes. */
@@ -88,13 +90,14 @@ export function StatInput({ matchdayId, playerId, v, locked }: { matchdayId: num
   };
 
   const source = v.manual !== null ? "manual" : v.auto !== null ? "auto" : "missing";
+  const missingRequired = source === "missing" && !!v.required;
   return (
-    <label className="stat-input">
+    <label className={`stat-input${missingRequired ? " is-missing" : ""}`}>
       <span className="stat-input-label">
         {v.label}
         {v.unit ? ` (${v.unit})` : ""}
-        <span className={`src-badge src-${source}`} title={source === "auto" ? `automatisch: ${v.autoSource}` : undefined}>
-          {source === "manual" ? "Hand" : source === "auto" ? "auto" : v.key === "minutes_played" ? "leer" : "fehlt"}
+        <span className={`src-badge src-${source}${missingRequired ? " is-required" : ""}`} title={source === "auto" ? `automatisch: ${v.autoSource}` : undefined}>
+          {source === "manual" ? "Hand" : source === "auto" ? "auto" : v.required ? "fehlt" : "leer"}
         </span>
       </span>
       <span className="stat-input-row">
@@ -110,6 +113,7 @@ export function StatInput({ matchdayId, playerId, v, locked }: { matchdayId: num
             if (e.key === "Enter") (e.target as HTMLInputElement).blur();
           }}
           aria-describedby={`h-${playerId}-${v.key}`}
+          aria-invalid={missingRequired || undefined}
         />
         {v.manual !== null && !locked && (
           <button
