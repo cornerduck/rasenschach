@@ -29,7 +29,7 @@ export const knightThresholds = (c: KnightRule) => `+1 ab ${formatThreshold(c.on
 
 /** Springer-Feld: „Dauerfeuer · Offensivaktionen · +1 ab 4, +2 ab 7“ */
 export function knightLine(k: KnightCategory | null): string {
-  if (!k) return "Kategorie wird gelost";
+  if (!k) return "Kategorie wird noch gelost";
   const c = KNIGHT_CATEGORIES[k];
   return `${c.label} · ${c.metric} · ${knightThresholds(c)}`;
 }
@@ -78,7 +78,7 @@ export function pieceRules(piece: Piece, knight: KnightCategory | null): { title
         lines: [tierText(LAEUFER.km, "km"), `Laufleistung ligaweit: ${podiumText()}`, `${pts(LAEUFER.leagueMostSprints)} für die ligaweit meisten Sprints`, weeklyText()],
       };
     case "springer": {
-      if (!knight) return { title: "Springer · gelostes Feld", lines: ["Kategorie wird gelost (Rad vor dem Draft).", `Jede Kategorie: Schwellen +1/+2 und ligaweit ${podiumText()}`, weeklyText()] };
+      if (!knight) return { title: "Springer · gelostes Feld", lines: ["Kategorie wird noch gelost (Rad vor dem Draft).", `Jede Kategorie: Schwellen +1/+2 und ligaweit ${podiumText()}`, weeklyText()] };
       const c = KNIGHT_CATEGORIES[knight];
       return {
         title: `Springer · ${c.label}`,

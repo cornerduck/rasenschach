@@ -12,7 +12,7 @@ import { useRealtime } from "@/lib/supabase/realtime";
 import { PIECE_LABEL, PIECE_ORDER, POSITION_LABEL, POSITION_ORDER, pieceRole, type Position } from "@/lib/ui/pieces";
 import { HandoverOverlay } from "@/components/HandoverOverlay";
 import { PieceInfo } from "@/components/PieceInfo";
-import { knightLine } from "@/lib/ui/piece-rules";
+import { PieceBadge, PlayerCard, PlayerCardEmpty } from "@/components/PlayerCard";
 import { draftActor, handoverTo } from "@/lib/matchday/single-device";
 import { makePlayerPick } from "@/app/spieltag/[nummer]/actions";
 
@@ -248,18 +248,24 @@ export function PlayerDraftBoard({
     );
   };
 
-  const cardBody = (p: DraftPlayer, owner: Manager) => {
+  // Spielerkarte im Hochformat; im Draft statt Punkten das 3er-Limit
+  const cardBody = (p: DraftPlayer, owner: Manager, piece: Piece, info = true) => {
     const c = clubById.get(p.clubId);
     return (
-      <>
-        <span className={`kit-circle kit-${owner}`}>
-          {kit(p, 96, 62)}
-        </span>
-        <span className="player-card-name">{p.shortName.toUpperCase()}</span>
-        <span className={`player-card-meta meta-${owner}`}>
-          {c && <ClubLogo club={c} size={14} decorative fallback="dot" />} {p.position} · {c?.code} · {p.used[owner] + 1}/{limit} genutzt
-        </span>
-      </>
+      <PlayerCard
+        owner={owner}
+        piece={piece}
+        knight={knight}
+        name={p.shortName}
+        clubCode={c?.code}
+        logo={c ? <ClubLogo club={c} size={14} decorative fallback="dot" /> : null}
+        photoUrl={p.photoUrl}
+        primary={c?.primary ?? "#2A312E"}
+        secondary={c?.secondary ?? "#ECEFED"}
+        number={p.number}
+        detail={`${p.position} · ${p.used[owner] + 1}/${limit} eingesetzt`}
+        info={info}
+      />
     );
   };
 
@@ -269,10 +275,12 @@ export function PlayerDraftBoard({
         const pick = slot(m, piece);
         if (pick) {
           const p = playerById.get(pick.playerId);
-          return (
-            <div key={piece} className={`draft-card player-card card-${m}`}>
-              {p ? cardBody(p, m) : <span className="muted">Spieler #{pick.playerId}</span>}
+          return p ? (
+            <div key={piece} className="pcard-slot">
+              {cardBody(p, m, piece)}
             </div>
+          ) : (
+            <PlayerCardEmpty key={piece} owner={m} piece={piece} knight={knight} label={`Spieler #${pick.playerId}`} />
           );
         }
         if (m === actor && myTurn) {
@@ -291,10 +299,11 @@ export function PlayerDraftBoard({
               {...dropProps(piece)}
             >
               {preview ? (
-                cardBody(preview, m)
+                cardBody(preview, m, piece, false)
               ) : (
                 <>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <PieceBadge piece={piece} owner={m} size="lg" />
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                     <path d="M12 5v14M5 12h14" />
                   </svg>
                   {piece === "turm" && <span className="empty-hint">nur Torhüter</span>}
@@ -303,7 +312,7 @@ export function PlayerDraftBoard({
             </button>
           );
         }
-        return <div key={piece} className={`draft-empty player-empty empty-${m}`} />;
+        return <PlayerCardEmpty key={piece} owner={m} piece={piece} knight={knight} label={locked ? "nicht gesetzt" : undefined} />;
       })}
     </div>
   );
@@ -353,11 +362,7 @@ export function PlayerDraftBoard({
                       {PIECE_LABEL[piece]}
                       <PieceInfo piece={piece} knight={knight} matchdayId={matchdayId} />
                     </span>
-                    {piece === "springer" ? (
-                      <span className={`knight-line${knight ? "" : " is-open"}`}>{knightLine(knight)}</span>
-                    ) : (
-                      <span className="label-small muted">{pieceRole(piece, knight)}</span>
-                    )}
+                    <span className="label-small muted">{pieceRole(piece, knight)}</span>
                   </div>
                 ))}
               </div>

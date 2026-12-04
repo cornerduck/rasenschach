@@ -3227,3 +3227,169 @@ html:fullscreen .show-thesis-list li { font-size: 18px; }
 .rules-table th, .rules-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .rules-table thead th { color: var(--text-muted); font-weight: 600; font-size: 12px; }
 .rules-table tbody th { font-family: var(--font-display); font-size: 17px; }
+
+/* ---------- Spielerkarte (Hochformat, Bild randlos) ---------- */
+.pcard {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  width: 100%;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  border: 2px solid var(--line);
+  background: var(--surface-sunken);
+  isolation: isolate;
+}
+.pcard-bent { border-color: var(--bent); }
+.pcard-bjoern { border-color: var(--bjoern); }
+.pcard-media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.pcard-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+.pcard-jersey {
+  position: absolute;
+  inset: 0 0 28% 0;
+  display: grid;
+  place-items: center;
+}
+.pcard-jersey svg { width: 62%; height: auto; filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.35)); }
+.pcard-piece {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 19px;
+  line-height: 1;
+  color: #fff;
+  border: 1.5px solid rgb(255 255 255 / 0.55);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.45);
+  font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", serif;
+}
+.pcard-piece.piece-bent { background: var(--bent); }
+.pcard-piece.piece-bjoern { background: var(--bjoern); }
+.pcard-info {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+}
+.pcard-info .piece-info {
+  margin: 0;
+  width: 26px;
+  height: 26px;
+  background: rgb(11 13 12 / 0.7);
+  border-color: rgb(255 255 255 / 0.7);
+  font-size: 14px;
+}
+.pcard-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 18px 8px 7px;
+  background: linear-gradient(to top, rgb(8 10 9 / 0.92) 0%, rgb(8 10 9 / 0.78) 65%, rgb(8 10 9 / 0));
+  color: #fff;
+}
+.pcard-bar-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pcard-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 17px;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pcard-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: rgb(255 255 255 / 0.78);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.pcard-detail {
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: rgb(255 255 255 / 0.7);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pcard-pts {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1;
+}
+.pcard-pts small { font-family: var(--font-body); font-weight: 600; font-size: 10px; color: rgb(255 255 255 / 0.65); margin-top: 2px; }
+.pcard-pts.is-plus { color: var(--bent-light); }
+.pcard-pts.is-minus { color: var(--bjoern-light); }
+.pcard-pts.is-zero { color: rgb(255 255 255 / 0.75); }
+/* Leeres Feld */
+.pcard-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-style: dashed;
+  border-width: 1.5px;
+  background: transparent;
+}
+.pcard-empty.pcard-bent { border-color: color-mix(in srgb, var(--bent) 45%, transparent); }
+.pcard-empty.pcard-bjoern { border-color: color-mix(in srgb, var(--bjoern) 45%, transparent); }
+.pcard-empty .pcard-piece {
+  position: static;
+  width: 46px;
+  height: 46px;
+  font-size: 28px;
+  opacity: 0.45;
+  box-shadow: none;
+}
+.pcard-empty-name { font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: 0.04em; color: var(--text-faint); text-transform: uppercase; }
+.pcard-empty-label { font-size: 12px; color: var(--text-faint); }
+html:fullscreen .pcard-name { font-size: 21px; }
+html:fullscreen .pcard-pts { font-size: 32px; }
+/* Draft: freie Felder im selben Hochformat wie die Karten */
+.draft-empty.player-empty {
+  min-height: 0;
+  aspect-ratio: 3 / 4;
+  width: 100%;
+}
+.player-empty.has-preview {
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  outline: 2px dashed var(--amber);
+  outline-offset: 2px;
+}
+.player-empty .pcard-piece { position: static; width: 42px; height: 42px; font-size: 26px; opacity: 0.7; }
+.player-empty.has-preview .pcard-piece { position: absolute; width: 30px; height: 30px; font-size: 19px; opacity: 1; }
+.pcard-slot { min-width: 0; }
+/* Spielfeld: leere Spielerfelder nicht zusätzlich abdunkeln */
+.praesentation .pcard-empty { opacity: 1; }
+.player-empty.has-preview { display: block; text-align: left; }
+.player-empty.has-preview .pcard { height: 100%; }

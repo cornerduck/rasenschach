@@ -1,17 +1,15 @@
 import { ClubLogo } from "@/components/ClubLogo";
-import { PieceInfo } from "@/components/PieceInfo";
-import { PlayerAvatar } from "@/components/PlayerAvatar";
+import { PlayerCard, PlayerCardEmpty } from "@/components/PlayerCard";
 import type { EvalPlayer, loadEvaluation } from "@/lib/matchday/evaluation";
 import { formatKickoff, type MatchdayContext, type MatchRow } from "@/lib/matchday/load";
 import { confirmableFor } from "@/lib/matchday/single-device";
 import type { Manager, PlayerResult, ThesisResult } from "@/lib/scoring/assemble";
 import { THESIS_FIELD_ORDER, thesisPoints } from "@/lib/scoring/theses";
 import type { Piece, QuestionValue, ThesisField } from "@/lib/scoring/types";
-import { knightLine } from "@/lib/ui/piece-rules";
 import type { Me } from "@/lib/session";
 import { clubLogo } from "@/lib/ui/club";
 import { signed } from "@/lib/ui/evaluation";
-import { PIECE_LABEL, PIECE_ORDER } from "@/lib/ui/pieces";
+import { PIECE_ORDER } from "@/lib/ui/pieces";
 import { QUESTION_LABELS } from "@/lib/ui/prep-labels";
 import { ThesisConfirm } from "./spielfeld/ThesisConfirm";
 
@@ -39,49 +37,30 @@ export function FieldView({ ctx, ev, me }: { ctx: MatchdayContext; ev: Evaluatio
     </div>
   );
 
-  // Figur mit Info-Symbol; beim Springer steht die geloste Kategorie direkt darunter
-  const pieceHead = (m: Manager, piece: Piece) => (
-    <span className="field-card-tag-wrap">
-      <span className={`field-card-tag tag-${m}`}>{PIECE_LABEL[piece]}</span>
-      <PieceInfo piece={piece} knight={md.knightCategory} />
-    </span>
-  );
-  const knightNote = (piece: Piece) =>
-    piece === "springer" ? <span className={`knight-line${md.knightCategory ? "" : " is-open"}`}>{knightLine(md.knightCategory)}</span> : null;
-
   const playerCard = (m: Manager, p: PlayerResult | undefined, piece: Piece) => {
-    const key = piece;
-    if (!p)
-      return (
-        <div key={key} className={`field-card field-empty empty-${m}`}>
-          <div className="field-card-top">{pieceHead(m, piece)}</div>
-          {knightNote(piece)}
-          <span className="faint">{emptyLabel}</span>
-        </div>
-      );
+    if (!p) return <PlayerCardEmpty key={piece} owner={m} piece={piece} knight={md.knightCategory} label={emptyLabel} />;
     const info = ev.players.get(p.playerId);
     const lines = p.score.lines.filter((l) => l.points !== 0 || l.label === "Nicht eingesetzt" || l.label.endsWith("Gegentore"));
+    const detail = !started ? "wartet auf Anstoß" : lines.length ? lines.map((l) => (l.points ? `${l.label} ${signed(l.points)}` : l.label)).join(" · ") : "ohne Ertrag";
+    const tone = p.score.points > 0 ? "plus" : p.score.points < 0 ? "minus" : "zero";
     return (
-      <div key={key} className={`field-card card-${m}`}>
-        <div className="field-card-top">
-          {pieceHead(m, p.piece)}
-          <span className="field-card-meta with-logo">
-            {info?.club && <ClubLogo club={info.club.logo} size={16} decorative fallback="dot" />}
-            {info ? `${info.position ?? ""} · ${info.club?.code ?? ""}` : ""}
-          </span>
-        </div>
-        {knightNote(p.piece)}
-        <div className="field-card-player">
-          {info && <Kit p={info} />}
-          <span className="field-card-name">{(info?.shortName ?? `Spieler #${p.playerId}`).toUpperCase()}</span>
-        </div>
-        <div className="field-card-bottom">
-          <span className="field-card-note">
-            {!started ? "wartet auf Anstoß" : lines.length ? lines.map((l) => (l.points ? `${l.label} ${signed(l.points)}` : l.label)).join(" · ") : "ohne Ertrag"}
-          </span>
-          <span className={`field-pts ${ptsClass(p.score.points)}`}>{started ? signed(p.score.points) : "–"}</span>
-        </div>
-      </div>
+      <PlayerCard
+        key={piece}
+        owner={m}
+        piece={p.piece}
+        knight={md.knightCategory}
+        name={info?.shortName ?? `Spieler #${p.playerId}`}
+        clubCode={info?.club?.code}
+        logo={info?.club ? <ClubLogo club={info.club.logo} size={14} decorative fallback="dot" /> : null}
+        photoUrl={info?.photoUrl ?? null}
+        primary={info?.club?.primary ?? "#2A312E"}
+        secondary={info?.club?.secondary ?? "#ECEFED"}
+        number={info?.number ?? null}
+        points={started ? signed(p.score.points) : "–"}
+        pointsTone={started ? tone : "zero"}
+        pointsNote={started ? (closed ? "final" : "vorl.") : undefined}
+        detail={detail}
+      />
     );
   };
 
@@ -184,10 +163,6 @@ export function FieldView({ ctx, ev, me }: { ctx: MatchdayContext; ev: Evaluatio
       </aside>
     </div>
   );
-}
-
-function Kit({ p }: { p: EvalPlayer }) {
-  return <PlayerAvatar photoUrl={p.photoUrl} primary={p.club?.primary ?? "#2A312E"} secondary={p.club?.secondary ?? "#ECEFED"} number={p.number} size={56} jerseyWidth={48} />;
 }
 
 function Fixture({ m, now }: { m: MatchRow; now: number }) {

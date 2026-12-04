@@ -96,7 +96,8 @@ describe("Angezeigte Schwellen = Punkteberechnung", () => {
   });
 
   it("Springer-Feld vor dem Losen", () => {
-    expect(knightLine(null)).toBe("Kategorie wird gelost");
+    expect(knightLine(null)).toBe("Kategorie wird noch gelost");
+    expect(pieceRules("springer", null).lines[0]).toContain("Kategorie wird noch gelost");
     expect(knightLine("dauerfeuer")).toBe("Dauerfeuer · Offensivaktionen · +1 ab 4, +2 ab 7");
   });
 });
