@@ -66,6 +66,18 @@ async function Content({ params }: { params: PageProps<"/admin/spieltag/[nummer]
           </span>
         </div>
 
+        <section className={`panel sd-panel${md.singleDevice ? " is-on" : ""}`} aria-label="Ein-Gerät-Modus">
+          <div className="sd-panel-text">
+            <h2 className="panel-title">Ein-Gerät-Modus: {md.singleDevice ? "an" : "aus"}</h2>
+            <p className="muted">
+              {md.singleDevice
+                ? "Ihr spielt an diesem Laptop. In der Hauptansicht drehst, ziehst und bestätigst du auch für Björn."
+                : "Jeder spielt an seinem eigenen Gerät. Einschalten, wenn ihr zusammen an einem Laptop sitzt."}
+            </p>
+          </div>
+          <SingleDeviceToggle matchdayId={md.id} on={md.singleDevice} isAdmin />
+        </section>
+
         <section className={`current-card${step.action.primary ? " tone-bent" : ""}`} aria-label="Als Nächstes">
           <div className="current-main">
             <span className="label-small">ALS NÄCHSTES</span>
@@ -126,11 +138,6 @@ async function Content({ params }: { params: PageProps<"/admin/spieltag/[nummer]
 
           <section className="panel admin-section">
             <h2 className="panel-title">3 · Technisches</h2>
-            <div className="admin-inline">
-              <span>Ein-Gerät-Modus</span>
-              <SingleDeviceToggle matchdayId={md.id} on={md.singleDevice} isAdmin />
-              <span className="muted" style={{ fontSize: 12 }}>Ist er an, drehst, ziehst und bestätigst du in der Hauptansicht auch für Björn.</span>
-            </div>
             <div className="admin-actions">
               <Link className="btn btn-secondary" href="/admin">
                 OpenLigaDB-Abgleich, Logos, Bilder

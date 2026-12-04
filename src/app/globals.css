@@ -3393,3 +3393,17 @@ html:fullscreen .pcard-pts { font-size: 32px; }
 .praesentation .pcard-empty { opacity: 1; }
 .player-empty.has-preview { display: block; text-align: left; }
 .player-empty.has-preview .pcard { height: 100%; }
+
+/* Ein-Gerät-Modus gut sichtbar oben auf der Admin-Seite des Spieltags */
+.sd-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-left: 4px solid var(--line);
+}
+.sd-panel.is-on { border-left-color: var(--amber); }
+.sd-panel-text { min-width: 0; flex: 1 1 260px; }
+.sd-panel-text .panel-title { margin: 0 0 4px; }
+.sd-panel-text p { margin: 0; font-size: 13px; }
