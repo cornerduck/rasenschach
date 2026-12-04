@@ -4,11 +4,12 @@ import { logout } from "@/app/login/actions";
 import { getMe } from "@/lib/session";
 import { Logo } from "./Logo";
 
-type Section = "saison" | "spieltag" | "statistik" | "archiv";
+type Section = "saison" | "spieltag" | "tabelle" | "statistik" | "archiv";
 
 const NAV: { key: Section; label: string; href: string | null }[] = [
   { key: "saison", label: "Saison", href: "/" },
   { key: "spieltag", label: "Spieltag", href: "/spieltag" },
+  { key: "tabelle", label: "Tabelle", href: "/tabelle" },
   { key: "statistik", label: "Statistik", href: "/statistik" },
   { key: "archiv", label: "Archiv", href: "/#archiv" },
 ];

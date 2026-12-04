@@ -2767,3 +2767,136 @@ a.tile-link:focus-visible {
   margin-top: 2px;
 }
 .fotmob-link:hover { text-decoration: underline; }
+
+/* Tabelle */
+:root {
+  --zone-cl: #4f8cff;
+  --zone-el: #f28c38;
+  --zone-ecl: #2fb7a8;
+  --zone-rel: #e8c547;
+  --zone-down: #ff5a4f;
+}
+.tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.tab {
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+}
+.tab[aria-current="page"] {
+  color: var(--bg);
+  background: var(--text);
+}
+.tab:not([aria-current="page"]):hover { color: var(--text); }
+.league-panel { padding: 8px 12px 14px; }
+.table-scroll { overflow-x: auto; }
+.league-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.league-table th {
+  padding: 10px 8px;
+  text-align: left;
+  color: var(--text-faint);
+  font-size: 12px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+.league-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--line-faint);
+}
+.league-table .num { text-align: right; white-space: nowrap; }
+.league-table .pts { font-weight: 700; color: var(--text); }
+.league-table .place { box-shadow: inset 4px 0 0 transparent; padding-left: 12px; }
+.league-table .logo-cell { width: 30px; padding-right: 0; }
+.league-table .club-cell a { color: var(--text); text-decoration: none; font-weight: 600; }
+.league-table .club-cell a:hover { text-decoration: underline; }
+.club-short { display: none; }
+.league-table tr.zone-cl .place { box-shadow: inset 4px 0 0 var(--zone-cl); }
+.league-table tr.zone-el .place { box-shadow: inset 4px 0 0 var(--zone-el); }
+.league-table tr.zone-ecl .place { box-shadow: inset 4px 0 0 var(--zone-ecl); }
+.league-table tr.zone-relegation .place { box-shadow: inset 4px 0 0 var(--zone-rel); }
+.league-table tr.zone-abstieg .place { box-shadow: inset 4px 0 0 var(--zone-down); }
+.league-table tr.fav-bent td { background: rgb(29 144 83 / 0.12); }
+.league-table tr.fav-bjoern td { background: rgb(220 5 45 / 0.12); }
+.league-table tr.is-unused td { color: var(--text-faint); }
+.th-bent { color: var(--bent-light) !important; }
+.th-bjoern { color: var(--bjoern-light) !important; }
+.form { display: inline-flex; gap: 3px; }
+.form-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+}
+.form-S { background: #1d9053; }
+.form-U { background: #4a524e; }
+.form-N { background: #b3263b; }
+.zone-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 12px 4px 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.zone-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.zone-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.zone-swatch.zone-cl { background: var(--zone-cl); }
+.zone-swatch.zone-el { background: var(--zone-el); }
+.zone-swatch.zone-ecl { background: var(--zone-ecl); }
+.zone-swatch.zone-relegation { background: var(--zone-rel); }
+.zone-swatch.zone-abstieg { background: var(--zone-down); }
+.zone-swatch.fav-bent { background: rgb(29 144 83 / 0.45); }
+.zone-swatch.fav-bjoern { background: rgb(220 5 45 / 0.45); }
+@media (max-width: 640px) {
+  .league-table .col-wide { display: none; }
+  .club-long { display: none; }
+  .club-short { display: inline; }
+  .league-table td, .league-table th { padding: 8px 5px; }
+  .form-dot { width: 15px; height: 15px; font-size: 9px; }
+}
+
+/* Kader eines Vereins */
+.back-link { color: var(--text-muted); text-decoration: none; font-size: 14px; }
+.back-link:hover { color: var(--text); }
+.club-head { display: flex; align-items: center; gap: 16px; }
+.squad-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 8px 16px;
+}
+.squad-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  min-width: 0;
+}
+.squad-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.squad-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.squad-drafts { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.draft-count.dc-bent { color: var(--bent-light); }
+.draft-count.dc-bjoern { color: var(--bjoern-light); }
+.draft-count.is-zero { color: var(--text-faint); font-weight: 400; }

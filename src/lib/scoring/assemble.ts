@@ -148,6 +148,8 @@ export interface PlayerResult {
   stats: PlayerStats;
   ranks: LeagueRanks;
   score: Score;
+  /** Verein des Spielers an diesem Spieltag */
+  clubId?: number | null;
   /** Pflichtwerte, die noch fehlen (leer = erfasst). Minuten und gehaltene Elfer sind nie Pflicht. */
   missing?: (keyof PlayerStats)[];
 }
@@ -424,7 +426,7 @@ export function assembleMatchday(raw: MatchdayRaw, now: Date = new Date()): Matc
         : playerScore({ piece: p.piece, stats, ranks, knightCategory: raw.knightCategory, rules });
     const goalsKnown = stats.goals != null || teamConceded(raw.matches, p.clubId) !== null;
     const open = missingPlayerValues(p.piece, { ...stats, goals: goalsKnown ? (stats.goals ?? 0) : undefined }, raw.knightCategory);
-    m.players.push({ piece: p.piece, pickNo: p.pickNo, playerId: p.playerId, stats, ranks, score, missing: open });
+    m.players.push({ piece: p.piece, pickNo: p.pickNo, playerId: p.playerId, stats, ranks, score, missing: open, clubId: p.clubId ?? null });
     m.playerPoints += score.points;
 
     for (const key of leagueKeysFor(p.piece, raw.knightCategory)) {
