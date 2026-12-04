@@ -203,5 +203,5 @@ export async function getSeasonStandings(db: SupabaseClient, season: number, now
   if (error) throw new Error(`Datenbank: ${error.message}`);
   if (!data || data.length === 0) return null;
   const raws = await loadRaw(db, data as unknown as MdRow[]);
-  return seasonStandings(raws.map((r) => assembleMatchday(r, now)));
+  return { ...seasonStandings(raws.map((r) => assembleMatchday(r, now))), now: now.getTime() };
 }

@@ -108,3 +108,11 @@ export function continueMatchday(results: MatchdayResult[]): number | null {
   const upcoming = sorted.find((r) => ["vorbereitung", "thesen_draft", "spieler_draft"].includes(r.status));
   return (running ?? upcoming)?.number ?? null;
 }
+
+/** Spieltag für die große Karte: laufender bzw. nächster, sonst der zuletzt gewertete */
+export function currentCardMatchday(results: MatchdayResult[]): MatchdayResult | null {
+  const n = continueMatchday(results);
+  if (n !== null) return results.find((r) => r.number === n) ?? null;
+  const done = results.filter((r) => r.status === "abgeschlossen" && r.played).sort((a, b) => b.number - a.number);
+  return done[0] ?? null;
+}

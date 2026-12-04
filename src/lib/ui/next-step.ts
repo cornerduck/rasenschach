@@ -1,0 +1,157 @@
+import type { Manager, MatchdayResult, MatchdayStatus } from "@/lib/scoring/assemble";
+
+/** Schritte der Fortschrittsleiste eines Spieltags */
+export type Phase = "vorbereitung" | "thesen_draft" | "spieler_draft" | "laeuft" | "auswertung" | "abgeschlossen";
+
+export const PHASES: { key: Phase; label: string }[] = [
+  { key: "vorbereitung", label: "Vorbereitung" },
+  { key: "thesen_draft", label: "Thesen-Draft" },
+  { key: "spieler_draft", label: "Spieler-Draft" },
+  { key: "laeuft", label: "Spiele laufen" },
+  { key: "auswertung", label: "Auswertung" },
+  { key: "abgeschlossen", label: "Abgeschlossen" },
+];
+
+export const phaseIndex = (p: Phase) => PHASES.findIndex((x) => x.key === p);
+
+/** Der Status eines Spieltags ist direkt sein Schritt in der Leiste. */
+export const phaseOf = (status: MatchdayStatus): Phase => status;
+
+export interface Viewer {
+  slot: Manager | null;
+  isAdmin: boolean;
+  /** Ein-Gerät-Modus an diesem Spieltag */
+  singleDevice: boolean;
+}
+
+export interface NextStep {
+  phase: Phase;
+  /** kurzer Status, z. B. „Thesen-Draft 3/10“ */
+  status: string;
+  /** Erklärung unter dem Status */
+  detail: string;
+  action: {
+    label: string;
+    /** Pfad unterhalb von /spieltag/N, leer = Übersicht des Spieltags */
+    path: string;
+    /** Farbe des Knopfs: eigene Farbe, die des anderen oder neutral */
+    tone: Manager | "neutral";
+    /** Hauptknopf (ich bin gefragt) oder nur zum Ansehen */
+    primary: boolean;
+  };
+  /** Countdown bis zur Deadline anzeigen */
+  countdown: boolean;
+}
+
+const NAME: Record<Manager, string> = { bent: "Bent", bjoern: "Björn" };
+const other = (m: Manager): Manager => (m === "bent" ? "bjoern" : "bent");
+
+/** Offene Arbeit in der Auswertung */
+export function evaluationTodo(r: MatchdayResult) {
+  const theses = [...r.bent.theses, ...r.bjoern.theses];
+  const players = [...r.bent.players, ...r.bjoern.players];
+  return {
+    unresolved: theses.filter((t) => t.outcome === null).length,
+    unconfirmed: {
+      bent: theses.filter((t) => t.outcome !== null && !t.confirmedBent).length,
+      bjoern: theses.filter((t) => t.outcome !== null && !t.confirmedBjoern).length,
+    },
+    playersMissing: players.filter((p) => (p.missing?.length ?? 0) > 0).length,
+    leagueMissing: r.missingLeagueStats.length,
+  };
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * Status und genau ein Knopf für den nächsten Schritt, abhängig vom Stand des Spieltags
+ * und davon, wer schaut. Rechte prüft weiterhin der Server; das hier ist nur die Anzeige.
+ */
+export function nextStep(r: MatchdayResult, v: Viewer): NextStep {
+  const me = v.slot;
+  const phase = phaseOf(r.status);
+  const watch = (label: string, path: string): NextStep["action"] => ({ label, path, tone: "neutral", primary: false });
+  const doIt = (label: string, path: string): NextStep["action"] => ({ label, path, tone: me ?? "neutral", primary: true });
+  const base = { phase, countdown: false };
+
+  // Drafts: wer ist am Zug?
+  const draftTurn = (kind: "Thesen" | "Spieler", path: string, picks: number): NextStep => {
+    const turn = r.turn!;
+    const status = `${kind}-Draft ${picks}/10`;
+    const row = r.turnPicks === 2 ? " (2 Züge)" : "";
+    if (turn === me) return { ...base, countdown: true, status, detail: `Du setzt jetzt${row}.`, action: { ...doIt("Du bist am Zug", path), tone: turn } };
+    if (v.isAdmin && v.singleDevice) {
+      return { ...base, countdown: true, status, detail: `Ein-Gerät-Modus: du ziehst für ${NAME[turn]}${row}.`, action: { label: `${NAME[turn]} ist am Zug`, path, tone: turn, primary: true } };
+    }
+    return { ...base, countdown: true, status, detail: `${NAME[turn]} setzt gerade${row}.`, action: { label: `${NAME[turn]} ist am Zug`, path, tone: turn, primary: false } };
+  };
+
+  switch (r.status) {
+    case "vorbereitung": {
+      const theses = r.progress.theses ?? (r.progress.prep > 0 ? 12 : 0);
+      if (theses < 12) {
+        const detail = `${theses} von 12 Thesen eingetragen.`;
+        return v.isAdmin
+          ? { ...base, countdown: true, status: "Vorbereitung", detail, action: doIt("Thesen eintragen", "thesen") }
+          : { ...base, countdown: true, status: "Vorbereitung", detail: `${detail} Bent trägt sie ein.`, action: watch("Bent trägt Thesen ein", "vorbereitung") };
+      }
+      if (r.progress.prep < 4) {
+        return { ...base, countdown: true, status: "Vorbereitung", detail: "Münzwurf und Räder fehlen noch.", action: doIt("Münzwurf und Räder", "vorbereitung") };
+      }
+      return { ...base, countdown: true, status: "Vorbereitet", detail: "Alles bereit. Wer startet, nimmt den anderen mit.", action: doIt("Thesen-Draft starten", "thesen-draft") };
+    }
+    case "thesen_draft":
+      return draftTurn("Thesen", "thesen-draft", r.progress.thesisPicks);
+    case "spieler_draft":
+      if (r.turn) return draftTurn("Spieler", "spieler-draft", r.progress.playerPicks);
+      if (r.progress.playerPicks === 0) {
+        return { ...base, countdown: true, status: "Thesen-Draft fertig", detail: "Der Spieler-Draft kann starten.", action: doIt("Spieler-Draft starten", "spieler-draft") };
+      }
+      return { ...base, countdown: true, status: "Drafts fertig", detail: "Alle Figuren stehen. Warten auf den Anstoß.", action: watch("Aufstellung ansehen", "spielfeld") };
+    case "laeuft":
+      return { ...base, status: "Spiele laufen", detail: "Punkte erscheinen live, sobald Werte da sind.", action: watch("Zum Spielfeld", "spielfeld") };
+    case "auswertung": {
+      const t = evaluationTodo(r);
+      const work = [
+        t.unresolved && plural(t.unresolved, "These offen", "Thesen offen"),
+        t.playersMissing && plural(t.playersMissing, "Spieler ohne Werte", "Spieler ohne Werte"),
+        t.leagueMissing && `Ligaweit ${plural(t.leagueMissing, "Wert fehlt", "Werte fehlen")}`,
+      ].filter(Boolean) as string[];
+      const adminSlot: Manager = "bent";
+      const partner = other(adminSlot);
+      if (v.isAdmin) {
+        if (work.length || t.unconfirmed[adminSlot]) {
+          return { ...base, status: "Auswertung", detail: work.join(" · ") || "Deine Bestätigungen fehlen.", action: doIt("Werte eintragen", "werte") };
+        }
+        if (t.unconfirmed[partner]) {
+          const detail = `${NAME[partner]} muss noch ${plural(t.unconfirmed[partner], "These", "Thesen")} bestätigen.`;
+          return v.singleDevice
+            ? { ...base, status: "Auswertung", detail, action: { label: `Für ${NAME[partner]} bestätigen`, path: "spielfeld", tone: partner, primary: true } }
+            : { ...base, status: "Auswertung", detail, action: { label: `${NAME[partner]} muss bestätigen`, path: "spielfeld", tone: partner, primary: false } };
+        }
+        return { ...base, status: "Auswertung fertig", detail: "Alles erfasst und bestätigt.", action: doIt("Spieltag abschließen", "werte") };
+      }
+      if (me && t.unconfirmed[me]) {
+        return { ...base, status: "Auswertung", detail: `${plural(t.unconfirmed[me], "These wartet", "Thesen warten")} auf deine Bestätigung.`, action: doIt("Thesen bestätigen", "spielfeld") };
+      }
+      if (work.length) return { ...base, status: "Auswertung", detail: `${work.join(" · ")}. Bent trägt ein.`, action: watch("Bent trägt Werte ein", "spielfeld") };
+      if (me && t.unconfirmed[other(me)]) return { ...base, status: "Auswertung", detail: `${NAME[other(me)]} muss noch bestätigen.`, action: watch(`${NAME[other(me)]} muss bestätigen`, "spielfeld") };
+      return { ...base, status: "Auswertung fertig", detail: "Bent muss den Spieltag noch freigeben.", action: watch("Bent schließt ab", "spielfeld") };
+    }
+    case "abgeschlossen":
+      return { ...base, status: "Abgeschlossen", detail: "Der Spieltag ist gewertet.", action: watch("Ergebnis ansehen", "spielfeld") };
+  }
+}
+
+/** Countdown-Text, z. B. „2 T 4 Std“, „3 Std 12 Min“, „45 Min“ */
+export function formatCountdown(ms: number): string {
+  if (ms <= 0) return "abgelaufen";
+  const min = Math.floor(ms / 60_000);
+  const d = Math.floor(min / 1440);
+  const h = Math.floor((min % 1440) / 60);
+  const m = min % 60;
+  if (d > 0) return `${d} T ${h} Std`;
+  if (h > 0) return `${h} Std ${m} Min`;
+  if (m > 0) return `${m} Min`;
+  return `${Math.max(1, Math.floor(ms / 1000))} Sek`;
+}

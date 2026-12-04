@@ -3,6 +3,7 @@
  * bestätigten Auslegungen 1–5) einzeln, dazu die Werte, die das Tool selbst ableitet.
  */
 import { describe, expect, it } from "vitest";
+import { missingPlayerValues } from "./assemble";
 import { assembleMatchday, teamConceded, type MatchdayRaw } from "./assemble";
 import { leagueTopN, rankEntries } from "./league";
 import { playerScore } from "./players";
@@ -255,5 +256,19 @@ describe("Rechenbeispiel Spieltag 9 aus der Testanleitung", () => {
     expect(r.missingLeagueStats).toEqual([]);
     expect(r.status).toBe("auswertung");
     expect(r.winner).toBe("bent");
+  });
+});
+
+describe("Pflichtwerte pro Figur (Werte erfasst?)", () => {
+  it("Turm braucht Gegentore und Paraden, Elfer und Minuten nicht", () => {
+    expect(missingPlayerValues("turm", { goalsConcededOnPitch: 1 }, null)).toEqual(["saves"]);
+  });
+  it("Springer nur die geloste Kategorie", () => {
+    expect(missingPlayerValues("springer", {}, "laser")).toEqual(["passAccuracyPct"]);
+    expect(missingPlayerValues("springer", { passAccuracyPct: 90 }, "laser")).toEqual([]);
+  });
+  it("0 Minuten: nichts Pflicht", () => {
+    expect(missingPlayerValues("dame", { minutesPlayed: 0 }, null)).toEqual([]);
+    expect(missingPlayerValues("dame", { goals: 0 }, null)).toEqual(["assists"]);
   });
 });

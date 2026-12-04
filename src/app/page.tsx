@@ -3,12 +3,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SeasonLive } from "@/components/SeasonLive";
 import { AppHeader } from "@/components/AppHeader";
+import { CurrentMatchdayCard } from "@/components/CurrentMatchdayCard";
+import { getMe } from "@/lib/session";
 import { SeasonSelect } from "@/components/SeasonSelect";
 import { SyncStatus } from "@/components/SyncStatus";
 import { getSeasonStandings } from "@/lib/scoring/repository";
 import { seasonStats } from "@/lib/stats/season-stats";
 import { createClient } from "@/lib/supabase/server";
-import { continueMatchday, seasonTiles, type Tile } from "@/lib/ui/season-tiles";
+import { currentCardMatchday, seasonTiles, type Tile } from "@/lib/ui/season-tiles";
 
 export const metadata: Metadata = { title: "Saison · Rasenschach" };
 
@@ -50,13 +52,24 @@ async function SeasonOverview({ searchParams }: { searchParams: PageProps<"/">["
   const stats = seasonStats(results);
   const closed = stats.closedCount;
   const running = stats.perMatchday.find((m) => m.provisional);
-  const next = season.is_archived ? null : continueMatchday(results);
+  const current = season.is_archived ? null : currentCardMatchday(results);
+  const [me, single] = await Promise.all([
+    getMe(),
+    current ? db.from("matchdays").select("single_device").eq("id", current.matchdayId).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
   const archived = seasons.filter((s) => s.is_archived);
   const archivedStandings = await Promise.all(archived.map((s) => getSeasonStandings(db, s.start_year)));
 
   return (
     <>
       {!season.is_archived && <SeasonLive seasonId={season.id} />}
+      {current && (
+        <CurrentMatchdayCard
+          result={current}
+          viewer={{ slot: me?.slot ?? null, isAdmin: !!me?.isAdmin, singleDevice: !!(single.data as { single_device?: boolean } | null)?.single_device }}
+          now={standings?.now ?? 0}
+        />
+      )}
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 16 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <h1 className="page-title">Saisonübersicht</h1>
@@ -67,11 +80,6 @@ async function SeasonOverview({ searchParams }: { searchParams: PageProps<"/">["
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
           <SeasonSelect seasons={seasons.map((s) => ({ year: s.start_year, name: s.name }))} current={season.start_year} />
-          {next !== null && (
-            <Link className="btn btn-bent" href={`/spieltag/${next}`}>
-              Spieltag {next} fortsetzen
-            </Link>
-          )}
         </div>
       </div>
 

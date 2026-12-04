@@ -2465,3 +2465,109 @@ a.tile-link:focus-visible {
   align-items: flex-start;
   gap: 12px 24px;
 }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Saisonübersicht: Karte aktueller Spieltag */
+.current-card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px 24px;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface-raised);
+}
+.current-card.tone-bent {
+  border-color: var(--bent);
+  background: linear-gradient(135deg, var(--bent-card), var(--surface-raised) 70%);
+}
+.current-card.tone-bjoern {
+  border-color: var(--bjoern);
+  background: linear-gradient(135deg, var(--bjoern-card), var(--surface-raised) 70%);
+}
+.current-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+.current-status {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+.current-detail {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.current-phases {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: 320px;
+}
+.current-phases li {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.current-phases li.is-done {
+  background: var(--text-faint);
+}
+.current-phases li.is-current {
+  background: var(--amber);
+}
+.current-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+.current-btn {
+  font-size: 16px;
+  padding: 12px 22px;
+}
+.countdown {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.countdown.is-soon {
+  color: var(--amber);
+}
+@media (max-width: 600px) {
+  .current-card {
+    padding: 16px;
+  }
+  .current-status {
+    font-size: 28px;
+  }
+  .current-side {
+    width: 100%;
+    align-items: stretch;
+  }
+  .current-btn {
+    text-align: center;
+    justify-content: center;
+  }
+}

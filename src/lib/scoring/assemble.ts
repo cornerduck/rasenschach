@@ -4,7 +4,7 @@
  * Rein und getestet; das Laden passiert in repository.ts.
  */
 import { leagueRanks } from "./league";
-import { playerScore } from "./players";
+import { KNIGHT_CATEGORIES, playerScore } from "./players";
 import { thesisPoints } from "./theses";
 import {
   DEFAULT_RULES,
@@ -148,6 +148,8 @@ export interface PlayerResult {
   stats: PlayerStats;
   ranks: LeagueRanks;
   score: Score;
+  /** Pflichtwerte, die noch fehlen (leer = erfasst). Minuten und gehaltene Elfer sind nie Pflicht. */
+  missing?: (keyof PlayerStats)[];
 }
 
 export interface ManagerResult {
@@ -181,7 +183,7 @@ export interface MatchdayResult {
   /** Mindestens ein Zug wurde gesetzt (sonst: Spieltag nicht mitgespielt) */
   played: boolean;
   /** Vorbereitung erledigt (von 4) und Anzahl Züge je Draft, für die Kacheln */
-  progress: { prep: number; thesisPicks: number; playerPicks: number };
+  progress: { prep: number; thesisPicks: number; playerPicks: number; theses?: number };
 }
 
 const SNAKE = [1, 2, 2, 1, 1, 2, 2, 1, 1, 2];
@@ -267,6 +269,30 @@ export function toPlayerStats(rows: RawStat[]): PlayerStats {
     else (s as Record<string, number>)[f] = Number(r.value);
   }
   return s;
+}
+
+/**
+ * Pflichtwerte einer Figur für die Auswertung. Tore gelten als bekannt, sobald das Ergebnis
+ * des Vereins feststeht (ohne Eintrag = 0 Tore). Bei ausdrücklich 0 Minuten ist nichts Pflicht.
+ */
+export function requiredStats(piece: Piece, knight: KnightCategory | null): (keyof PlayerStats)[] {
+  switch (piece) {
+    case "koenig":
+      return ["goals"];
+    case "dame":
+      return ["goals", "assists"];
+    case "turm":
+      return ["goalsConcededOnPitch", "saves"];
+    case "laeufer":
+      return ["distanceKm"];
+    case "springer":
+      return knight ? [KNIGHT_CATEGORIES[knight].stat] : [];
+  }
+}
+
+export function missingPlayerValues(piece: Piece, stats: PlayerStats, knight: KnightCategory | null): (keyof PlayerStats)[] {
+  if (stats.minutesPlayed === 0) return [];
+  return requiredStats(piece, knight).filter((k) => stats[k] == null);
 }
 
 /** Deadline = frühester (ursprünglicher) Anstoß. */
@@ -396,7 +422,9 @@ export function assembleMatchday(raw: MatchdayRaw, now: Date = new Date()): Matc
       p.piece === "springer" && !raw.knightCategory
         ? { points: 0, lines: [] }
         : playerScore({ piece: p.piece, stats, ranks, knightCategory: raw.knightCategory, rules });
-    m.players.push({ piece: p.piece, pickNo: p.pickNo, playerId: p.playerId, stats, ranks, score });
+    const goalsKnown = stats.goals != null || teamConceded(raw.matches, p.clubId) !== null;
+    const open = missingPlayerValues(p.piece, { ...stats, goals: goalsKnown ? (stats.goals ?? 0) : undefined }, raw.knightCategory);
+    m.players.push({ piece: p.piece, pickNo: p.pickNo, playerId: p.playerId, stats, ranks, score, missing: open });
     m.playerPoints += score.points;
 
     for (const key of leagueKeysFor(p.piece, raw.knightCategory)) {
@@ -434,7 +462,7 @@ export function assembleMatchday(raw: MatchdayRaw, now: Date = new Date()): Matc
     turn,
     turnPicks,
     played: raw.thesisPicks.length + raw.playerPicks.length > 0,
-    progress: { prep: prepProgress(raw).done, thesisPicks: raw.thesisPicks.length, playerPicks: raw.playerPicks.length },
+    progress: { prep: prepProgress(raw).done, thesisPicks: raw.thesisPicks.length, playerPicks: raw.playerPicks.length, theses: raw.thesesCount },
     deadline: deadlineOf(raw.matches),
     bent: managers.bent,
     bjoern: managers.bjoern,
@@ -455,6 +483,8 @@ export interface SeasonStandings {
   bjoernClosed: number;
   matchdays: MatchdayResult[];
   wins: { bent: number; bjoern: number; draws: number };
+  /** Zeitpunkt der Berechnung (ms), für Countdowns */
+  now?: number;
 }
 
 export function seasonStandings(results: MatchdayResult[]): SeasonStandings {
