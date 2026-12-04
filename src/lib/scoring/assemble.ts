@@ -185,7 +185,7 @@ export interface MatchdayResult {
   /** Mindestens ein Zug wurde gesetzt (sonst: Spieltag nicht mitgespielt) */
   played: boolean;
   /** Vorbereitung erledigt (von 4) und Anzahl Züge je Draft, für die Kacheln */
-  progress: { prep: number; thesisPicks: number; playerPicks: number; theses?: number };
+  progress: { prep: number; thesisPicks: number; playerPicks: number; theses?: number; /** gedrehte Räder (0–2) */ wheels?: number };
 }
 
 const SNAKE = [1, 2, 2, 1, 1, 2, 2, 1, 1, 2];
@@ -464,7 +464,7 @@ export function assembleMatchday(raw: MatchdayRaw, now: Date = new Date()): Matc
     turn,
     turnPicks,
     played: raw.thesisPicks.length + raw.playerPicks.length > 0,
-    progress: { prep: prepProgress(raw).done, thesisPicks: raw.thesisPicks.length, playerPicks: raw.playerPicks.length, theses: raw.thesesCount },
+    progress: { prep: prepProgress(raw).done, thesisPicks: raw.thesisPicks.length, playerPicks: raw.playerPicks.length, theses: raw.thesesCount, wheels: (raw.questionValue ? 1 : 0) + (raw.knightCategory ? 1 : 0) },
     deadline: deadlineOf(raw.matches),
     bent: managers.bent,
     bjoern: managers.bjoern,

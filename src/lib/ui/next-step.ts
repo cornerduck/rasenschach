@@ -88,29 +88,29 @@ export function nextStep(r: MatchdayResult, v: Viewer): NextStep {
 
   switch (r.status) {
     case "vorbereitung": {
+      // Ablauf als Show: Bent trägt die Thesen ein, danach drehen beide die Räder und werfen die Münze
       const theses = r.progress.theses ?? (r.progress.prep > 0 ? 12 : 0);
-      const wait = (detail: string): NextStep => ({ ...base, countdown: true, status: "Vorbereitung", detail, action: watch("Bent bereitet vor", "") });
+      const wheels = r.progress.wheels ?? 0;
+      const wait = (detail: string, label = "Bent bereitet vor"): NextStep => ({ ...base, countdown: true, status: "Vorbereitung", detail, action: watch(label, "") });
       if (theses < 12) {
         const detail = `${theses} von 12 Thesen eingetragen.`;
-        return v.isAdmin ? { ...base, countdown: true, status: "Vorbereitung", detail, action: doIt("Thesen eintragen", "thesen") } : wait(`${detail} Bent bereitet den Spieltag vor.`);
+        return v.isAdmin ? { ...base, countdown: true, status: "Vorbereitung", detail, action: doIt("Thesen eintragen", "thesen") } : wait(`${detail} Bent trägt die Thesen ein.`);
+      }
+      if (!me) return wait("Thesen sind da.", "Zum Spieltag");
+      if (wheels < 2) {
+        return { ...base, countdown: true, status: "Räder drehen", detail: "Die Thesen sind da. ?-Feld und Springer auslosen, wer zuerst klickt, dreht.", action: doIt("Räder drehen", "") };
       }
       if (r.progress.prep < 4) {
-        return v.isAdmin
-          ? { ...base, countdown: true, status: "Vorbereitung", detail: "Münzwurf und Räder fehlen noch.", action: doIt("Münzwurf und Räder", "vorbereitung") }
-          : wait("Thesen sind da. Bent dreht die Räder und wirft die Münze.");
+        return { ...base, countdown: true, status: "Münzwurf", detail: "Die Münze entscheidet, wer den Thesen-Draft beginnt.", action: doIt("Münze werfen", "") };
       }
-      return v.isAdmin
-        ? { ...base, countdown: true, status: "Vorbereitet", detail: "Alles bereit für den Thesen-Draft.", action: doIt("Thesen-Draft starten", "admin") }
-        : { ...base, countdown: true, status: "Vorbereitet", detail: "Alles bereit. Bent startet den Thesen-Draft.", action: watch("Gleich geht es los", "") };
+      return wait("Alles bereit. Der Thesen-Draft startet gleich.", "Gleich geht es los");
     }
     case "thesen_draft":
       return draftTurn("Thesen", "", r.progress.thesisPicks);
     case "spieler_draft":
       if (r.turn) return draftTurn("Spieler", "", r.progress.playerPicks);
       if (r.progress.playerPicks === 0) {
-        return v.isAdmin
-          ? { ...base, countdown: true, status: "Thesen-Draft fertig", detail: "Der Spieler-Draft kann starten.", action: doIt("Spieler-Draft starten", "admin") }
-          : { ...base, countdown: true, status: "Thesen-Draft fertig", detail: "Bent startet gleich den Spieler-Draft.", action: watch("Zum Spieltag", "") };
+        return { ...base, countdown: true, status: "Thesen-Draft fertig", detail: "Der Spieler-Draft startet gleich.", action: watch("Zum Spieltag", "") };
       }
       return { ...base, countdown: true, status: "Drafts fertig", detail: "Alle Figuren stehen. Warten auf den Anstoß.", action: watch("Aufstellung ansehen", "") };
     case "laeuft":
@@ -177,9 +177,9 @@ export function phaseOfContext(c: {
   return "spieler_draft";
 }
 
-/** Wohin führt ein Schritt der Leiste im Admin-Bereich? Vorbereitung und Auswertung haben eigene Admin-Seiten, alles andere läuft in der Hauptansicht. */
+/** Wohin führt ein Schritt der Leiste im Admin-Bereich? Thesen und Auswertung haben eigene Admin-Seiten, alles andere läuft in der Hauptansicht. */
 export function phaseHref(p: Phase, number: number): string {
-  if (p === "vorbereitung") return `/admin/spieltag/${number}/vorbereitung`;
+  if (p === "vorbereitung") return `/admin/spieltag/${number}/thesen`;
   if (p === "auswertung") return `/admin/spieltag/${number}/werte`;
   return `/spieltag/${number}`;
 }
@@ -187,6 +187,6 @@ export function phaseHref(p: Phase, number: number): string {
 /** Adresse zum Knopf des nächsten Schritts */
 export function stepHref(number: number, path: string): string {
   if (path === "admin") return `/admin/spieltag/${number}`;
-  if (path === "thesen" || path === "vorbereitung" || path === "werte") return `/admin/spieltag/${number}/${path}`;
+  if (path === "thesen" || path === "werte") return `/admin/spieltag/${number}/${path}`;
   return `/spieltag/${number}`;
 }

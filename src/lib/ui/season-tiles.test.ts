@@ -49,14 +49,18 @@ describe("Saison-Kacheln", () => {
     expect(by(10)).toMatchObject({ kind: "aktuell", badge: "LIVE", hint: "Thesen-Draft 3/10 · Bent am Zug" });
   });
   it("Vorbereitung mit Fortschritt", () => {
-    const [a] = seasonTiles([r(10, { status: "vorbereitung", progress: { prep: 2, thesisPicks: 0, playerPicks: 0 } })]);
-    expect(a).toMatchObject({ kind: "aktuell", badge: "ALS NÄCHSTES", hint: "Vorbereitung 2/4" });
-    const [b] = seasonTiles([r(10, { status: "vorbereitung" })]);
-    expect(b.hint).toBe("Vorbereitet · Thesen-Draft starten");
+    const [a] = seasonTiles([r(10, { status: "vorbereitung", progress: { prep: 0, thesisPicks: 0, playerPicks: 0, theses: 7 } })]);
+    expect(a).toMatchObject({ kind: "aktuell", badge: "ALS NÄCHSTES", hint: "Thesen 7/12" });
+    const [w] = seasonTiles([r(10, { status: "vorbereitung", progress: { prep: 2, thesisPicks: 0, playerPicks: 0, theses: 12, wheels: 1 } })]);
+    expect(w.hint).toBe("Thesen da · Räder drehen");
+    const [c] = seasonTiles([r(10, { status: "vorbereitung", progress: { prep: 3, thesisPicks: 0, playerPicks: 0, theses: 12, wheels: 2 } })]);
+    expect(c.hint).toBe("Räder gedreht · Münze werfen");
+    const [b] = seasonTiles([r(10, { status: "vorbereitung", progress: { prep: 4, thesisPicks: 0, playerPicks: 0, theses: 12, wheels: 2 } })]);
+    expect(b.hint).toBe("Vorbereitet · Draft startet");
   });
   it("Spieler-Draft wartet auf Start, dann mit Zug", () => {
     const [a] = seasonTiles([r(10, { status: "spieler_draft", progress: { prep: 4, thesisPicks: 10, playerPicks: 0 } })]);
-    expect(a.hint).toBe("Thesen-Draft fertig · Spieler-Draft starten");
+    expect(a.hint).toBe("Thesen-Draft fertig · Spieler-Draft startet");
     const [b] = seasonTiles([r(10, { status: "spieler_draft", turn: "bjoern", turnPicks: 1, progress: { prep: 4, thesisPicks: 10, playerPicks: 0 } })]);
     expect(b.hint).toBe("Spieler-Draft 0/10 · Björn am Zug");
   });

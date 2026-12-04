@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { AppHeader } from "@/components/AppHeader";
 import { contextPhase } from "@/components/MatchdayHeader";
 import { MatchdayLive } from "@/components/MatchdayLive";
 import { loadEvaluation } from "@/lib/matchday/evaluation";
@@ -14,7 +13,9 @@ import { createClient } from "@/lib/supabase/server";
 import { ownLogoUrl } from "@/lib/ui/club";
 import type { Position } from "@/lib/ui/pieces";
 import { FieldView } from "./FieldView";
+import { DraftIntro } from "./DraftIntro";
 import { PresentationHero } from "./PresentationHero";
+import { ShowPrep } from "./ShowPrep";
 import { PlayerDraftBoard, type DraftClub, type DraftPlayer, type PlayerPick } from "./spieler-draft/PlayerDraftBoard";
 import { DraftBoard, type DraftPick } from "./thesen-draft/DraftBoard";
 
@@ -27,14 +28,14 @@ export const metadata: Metadata = { title: "Spieltag · Rasenschach" };
  */
 export default function MatchdayPage({ params }: PageProps<"/spieltag/[nummer]">) {
   return (
-    <>
-      <AppHeader active="spieltag" />
-      <Suspense fallback={<main className="page"><div className="skeleton" style={{ minHeight: 560 }} /></main>}>
-        <Presentation params={params} />
-      </Suspense>
-    </>
+    <Suspense fallback={<main className="page"><div className="skeleton" style={{ minHeight: 560 }} /></main>}>
+      <Presentation params={params} />
+    </Suspense>
   );
 }
+
+/** Übergang nur kurz nach dem automatischen Start zeigen */
+const INTRO_MS = 20_000;
 
 const other = (m: "bent" | "bjoern") => (m === "bent" ? "bjoern" : "bent");
 
@@ -55,58 +56,74 @@ async function Presentation({ params }: { params: PageProps<"/spieltag/[nummer]"
   const thesisDraft = phase === "thesen_draft" && !!md.thesisStarter && !!md.questionValue;
   const playerDraft = phase === "spieler_draft" && ctx.playerDraftStarted && ctx.playerPickCount < 10 && !!md.thesisStarter;
 
+  const matchById = new Map(ctx.matches.map((m) => [m.id, m]));
+  const thesisLabel = (matchId: number | null) => {
+    const m = matchId ? matchById.get(matchId) : null;
+    return m ? `${m.home.code} · ${m.away.code}` : "SPIELTAG";
+  };
+  const recent = (iso: string | null) => !!iso && ctx.now - Date.parse(iso) < INTRO_MS;
+
   let view: React.ReactNode;
   if (thesisDraft) {
     const picks = await loadThesisPicks(db, md.id);
-    const matchById = new Map(ctx.matches.map((m) => [m.id, m]));
     view = (
-      <DraftBoard
-        matchdayId={md.id}
-        me={me?.slot ?? null}
-        starter={md.thesisStarter!}
-        questionValue={md.questionValue!}
-        theses={ctx.theses.map((t) => {
-          const m = t.match_id ? matchById.get(t.match_id) : null;
-          return { id: t.id, sortOrder: t.sort_order, text: t.text, label: m ? `${m.home.code} · ${m.away.code}` : "SPIELTAG" };
-        })}
-        initialPicks={picks}
-        locked={locked}
-        playerDraftStarted={ctx.playerDraftStarted}
-        isAdmin={isAdmin}
-        singleDevice={md.singleDevice}
-      />
+      <>
+        {picks.length === 0 && recent(md.thesisDraftStartedAt) && (
+          <DraftIntro kind="thesen" starter={md.thesisStarter!} id={`${md.id}-thesen-${md.thesisDraftStartedAt}`} />
+        )}
+        <DraftBoard
+          matchdayId={md.id}
+          me={me?.slot ?? null}
+          starter={md.thesisStarter!}
+          questionValue={md.questionValue!}
+          theses={ctx.theses.map((t) => ({ id: t.id, sortOrder: t.sort_order, text: t.text, label: thesisLabel(t.match_id) }))}
+          initialPicks={picks}
+          locked={locked}
+          playerDraftStarted={ctx.playerDraftStarted}
+          isAdmin={isAdmin}
+          singleDevice={md.singleDevice}
+        />
+      </>
     );
   } else if (playerDraft) {
     const data = await loadPlayerDraft(db, ctx);
     view = (
-      <PlayerDraftBoard
+      <>
+        {data.picks.length === 0 && recent(md.playerDraftStartedAt) && (
+          <DraftIntro kind="spieler" starter={other(md.thesisStarter!)} id={`${md.id}-spieler-${md.playerDraftStartedAt}`} />
+        )}
+        <PlayerDraftBoard
+          matchdayId={md.id}
+          me={me?.slot ?? null}
+          first={other(md.thesisStarter!)}
+          knight={md.knightCategory}
+          players={data.players}
+          clubs={data.clubs}
+          initialPicks={data.picks}
+          limit={data.limit}
+          locked={locked}
+          isAdmin={isAdmin}
+          singleDevice={md.singleDevice}
+        />
+      </>
+    );
+  } else if (phase === "vorbereitung") {
+    view = (
+      <ShowPrep
         matchdayId={md.id}
         me={me?.slot ?? null}
-        first={other(md.thesisStarter!)}
-        knight={md.knightCategory}
-        players={data.players}
-        clubs={data.clubs}
-        initialPicks={data.picks}
-        limit={data.limit}
-        locked={locked}
-        isAdmin={isAdmin}
-        singleDevice={md.singleDevice}
+        theses={ctx.theses.map((t) => ({ id: t.id, label: thesisLabel(t.match_id), text: t.text }))}
+        questionValue={md.questionValue}
+        knightCategory={md.knightCategory}
+        thesisStarter={md.thesisStarter}
+        open={ctx.prepOpen}
       />
     );
   } else {
     view = (
       <>
         {phase === "spieler_draft" && !ctx.playerDraftStarted && (
-          <p className="calm-note" role="status">Thesen-Draft fertig. Bent startet gleich den Spieler-Draft, {ctx.matchday.thesisStarter === "bent" ? "Björn" : "Bent"} beginnt.</p>
-        )}
-        {phase === "vorbereitung" && (
-          <p className="calm-note" role="status">
-            {ctx.theses.length < 12
-              ? `Bent bereitet den Spieltag vor (${ctx.theses.length} von 12 Thesen).`
-              : !ctx.prepComplete
-                ? "Thesen sind da. Bent dreht die Räder und wirft die Münze."
-                : "Alles vorbereitet. Gleich startet der Thesen-Draft."}
-          </p>
+          <p className="calm-note" role="status">Thesen-Draft fertig. Der Spieler-Draft startet gleich, {ctx.matchday.thesisStarter === "bent" ? "Björn" : "Bent"} beginnt.</p>
         )}
         <FieldView ctx={ctx} ev={ev} me={me} />
       </>

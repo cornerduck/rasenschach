@@ -65,9 +65,11 @@ export function seasonTiles(results: MatchdayResult[]): Tile[] {
     if (r.number === current) {
       let hint: string;
       if (r.status === "vorbereitung") {
-        hint = r.progress.prep < 4 ? `Vorbereitung ${r.progress.prep}/4` : "Vorbereitet · Thesen-Draft starten";
+        const theses = r.progress.theses ?? 0;
+        hint =
+          theses < 12 ? `Thesen ${theses}/12` : (r.progress.wheels ?? 0) < 2 ? "Thesen da · Räder drehen" : r.progress.prep < 4 ? "Räder gedreht · Münze werfen" : "Vorbereitet · Draft startet";
       } else if (r.status === "spieler_draft" && !r.turn && r.progress.playerPicks === 0) {
-        hint = "Thesen-Draft fertig · Spieler-Draft starten";
+        hint = "Thesen-Draft fertig · Spieler-Draft startet";
       } else if (r.turn) {
         const thesis = r.status === "thesen_draft";
         const picks = thesis ? r.progress.thesisPicks : r.progress.playerPicks;

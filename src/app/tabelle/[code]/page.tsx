@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AppHeader } from "@/components/AppHeader";
 import { ClubLogo } from "@/components/ClubLogo";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { currentSeason } from "@/lib/matchday/load";
@@ -17,7 +16,6 @@ export const metadata: Metadata = { title: "Kader · Rasenschach" };
 export default function ClubPage({ params }: PageProps<"/tabelle/[code]">) {
   return (
     <>
-      <AppHeader active="tabelle" />
       <main className="page">
         <Suspense fallback={<div className="skeleton" style={{ minHeight: 520 }} />}>
           <Club params={params} />

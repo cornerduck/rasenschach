@@ -54,7 +54,8 @@ export async function tossCoin(matchdayId: number): Promise<PrepResult> {
   return res;
 }
 
-export async function resetPrep(matchdayId: number, what: "frage" | "springer" | "start"): Promise<PrepResult> {
+/** Admin: Räder und/oder Münzwurf zurücksetzen; "alles" = beide Räder und Münze */
+export async function resetPrep(matchdayId: number, what: "frage" | "springer" | "start" | "alles"): Promise<PrepResult> {
   return prepRpc("reset_matchday_prep", { p_matchday_id: matchdayId, p_what: what });
 }
 
@@ -72,22 +73,7 @@ export async function makeThesisPick(
   return rpc("make_thesis_pick", { p_matchday_id: matchdayId, p_field: field, p_thesis_id: thesisId });
 }
 
-/** Thesen-Draft starten (wenn alles vorbereitet ist). Alle offenen Seiten wechseln dann live in den Draft. */
-export async function startThesisDraft(matchdayId: number): Promise<ActionResult> {
-  const res = await rpc("start_thesis_draft", { p_matchday_id: matchdayId });
-  if (!res.ok && /start_thesis_draft/.test(res.error)) {
-    return { ok: false, error: "Die Datenbank kennt „Draft starten“ noch nicht. Bitte zuerst die neue Migration ausführen." };
-  }
-  return res;
-}
-
 const MIGRATION_HINT = "Die Datenbank kennt den Spieler-Draft noch nicht. Bitte zuerst die neue Migration ausführen.";
-
-/** Spieler-Draft starten (wenn der Thesen-Draft fertig ist). Alle offenen Seiten wechseln dann live in den Draft. */
-export async function startPlayerDraft(matchdayId: number): Promise<ActionResult> {
-  const res = await rpc("start_player_draft", { p_matchday_id: matchdayId });
-  return !res.ok && /start_player_draft/.test(res.error) ? { ok: false, error: MIGRATION_HINT } : res;
-}
 
 /** Einen Spieler im Spieler-Draft setzen (alle Regeln prüft die Datenbank) */
 export async function makePlayerPick(

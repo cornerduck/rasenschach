@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AppHeader } from "@/components/AppHeader";
 import { SyncStatus } from "@/components/SyncStatus";
 import { currentSeason } from "@/lib/matchday/load";
 import type { MatchdayResult } from "@/lib/scoring/assemble";
@@ -15,7 +14,6 @@ export const metadata: Metadata = { title: "Admin · Rasenschach" };
 export default function AdminPage() {
   return (
     <>
-      <AppHeader active="admin" />
       <main className="page">
         <div>
           <h1 className="page-title">

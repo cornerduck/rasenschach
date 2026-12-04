@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AppHeader } from "@/components/AppHeader";
 import { SeasonLive } from "@/components/SeasonLive";
 import { formatKickoff } from "@/lib/matchday/load";
 import { getSeasonStandings } from "@/lib/scoring/repository";
@@ -18,7 +17,6 @@ export const metadata: Metadata = { title: "Statistik · Rasenschach" };
 export default function StatsPage({ searchParams }: PageProps<"/statistik">) {
   return (
     <>
-      <AppHeader active="statistik" />
       <main className="page">
         <Suspense fallback={<div className="skeleton" style={{ minHeight: 520 }} />}>
           <Stats searchParams={searchParams} />

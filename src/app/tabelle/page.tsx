@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AppHeader } from "@/components/AppHeader";
 import { ClubLogo } from "@/components/ClubLogo";
 import { getSeasonStandings } from "@/lib/scoring/repository";
 import { createClient } from "@/lib/supabase/server";
@@ -13,7 +12,6 @@ export const metadata: Metadata = { title: "Tabelle · Rasenschach" };
 export default function TablePage({ searchParams }: PageProps<"/tabelle">) {
   return (
     <>
-      <AppHeader active="tabelle" />
       <main className="page">
         <Suspense fallback={<div className="skeleton" style={{ minHeight: 520 }} />}>
           <Table searchParams={searchParams} />

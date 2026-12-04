@@ -1,16 +1,14 @@
 import Link from "next/link";
 import type { MatchdayContext } from "@/lib/matchday/load";
 import { PHASES, phaseHref, phaseIndex, phaseOfContext, type Phase } from "@/lib/ui/next-step";
-import { AppHeader } from "./AppHeader";
 import { SingleDeviceToggle } from "./SingleDeviceToggle";
 
 /** Welche Admin-Seite eines Spieltags gerade angezeigt wird */
-export type Step = "uebersicht" | "thesen" | "vorbereitung" | "werte";
+export type Step = "uebersicht" | "thesen" | "werte";
 
 const PAGE_LABEL: Record<Step, string> = {
   uebersicht: "Übersicht",
   thesen: "Thesen eintragen",
-  vorbereitung: "Spielvorbereitung",
   werte: "Werte eintragen",
 };
 
@@ -26,19 +24,18 @@ export function contextPhase(ctx: MatchdayContext): Phase {
 }
 
 /**
- * Kopfzeile der Admin-Seiten eines Spieltags: klickbare Fortschrittsleiste
- * (Vorbereitung → Thesen-Draft → Spieler-Draft → Spiele laufen → Auswertung → Abgeschlossen),
- * Ein-Gerät-Modus und Rückweg zur Hauptansicht.
+ * Kopfzeile der Admin-Seiten eines Spieltags (unter der festen Menüleiste): klickbare
+ * Fortschrittsleiste, Ein-Gerät-Modus und Rückweg zur Hauptansicht.
  */
 export function MatchdayHeader({ number, step, ctx }: { number: number; step: Step; ctx: MatchdayContext }) {
   const phase = contextPhase(ctx);
   const current = phaseIndex(phase);
-  const viewing: Phase | null = step === "thesen" || step === "vorbereitung" ? "vorbereitung" : step === "werte" ? "auswertung" : null;
+  const viewing: Phase | null = step === "thesen" ? "vorbereitung" : step === "werte" ? "auswertung" : null;
   const nr = String(number).padStart(2, "0");
   return (
     <>
-      <AppHeader active="admin" chip={<span className="chip">Admin · Spieltag {nr} · {PAGE_LABEL[step]}</span>} />
       <div className="stepbar">
+        <span className="chip">Admin · Spieltag {nr} · {PAGE_LABEL[step]}</span>
         <ol className="steps progress-steps" aria-label="Fortschritt des Spieltags">
           {PHASES.map((p, i) => {
             const state = i < current ? "is-done" : i === current ? "is-current" : "is-future";

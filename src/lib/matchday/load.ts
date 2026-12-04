@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { KnightCategory, QuestionValue } from "@/lib/scoring/types";
+import { pickCurrent, type CurrentRow } from "./current";
 
 export interface ClubRow {
   id: number;
@@ -42,6 +43,9 @@ export interface MatchdayContext {
     closedAt: string | null;
     /** Ein-Gerät-Modus: beide spielen am Admin-Konto */
     singleDevice: boolean;
+    /** Start der Drafts (für den kurzen Übergang in der Hauptansicht) */
+    thesisDraftStartedAt: string | null;
+    playerDraftStartedAt: string | null;
   };
   /** Thesen-Draft wurde gestartet (oder es gibt schon Züge) */
   draftStarted: boolean;
@@ -119,6 +123,8 @@ export async function loadMatchday(db: SupabaseClient, number: number, now = new
       thesisStarter: md.thesis_starter,
       closedAt: md.closed_at,
       singleDevice: !!md.single_device,
+      thesisDraftStartedAt: md.thesis_draft_started_at ?? null,
+      playerDraftStartedAt: md.player_draft_started_at ?? null,
     },
     matches: rows,
     theses: thesesRows,
@@ -143,4 +149,29 @@ export function formatKickoff(iso: string) {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+/** Nummer des aktuellen Spieltags (für den Menüpunkt „Spieltag“), mit wenigen kleinen Abfragen */
+export async function currentMatchdayNumber(db: SupabaseClient, now = Date.now()): Promise<number | null> {
+  const season = await currentSeason(db);
+  if (!season) return null;
+  const { data: mds } = await db.from("matchdays").select("id, number, closed_at").eq("season_id", season.id);
+  if (!mds?.length) return null;
+  const ids = mds.map((m) => m.id);
+  const [matches, picks] = await Promise.all([
+    db.from("matches").select("matchday_id, kickoff, original_kickoff, is_finished").in("matchday_id", ids).limit(1000),
+    db.from("thesis_picks").select("matchday_id").in("matchday_id", ids).limit(2000),
+  ]);
+  const played = new Set((picks.data ?? []).map((p) => p.matchday_id));
+  const rows: CurrentRow[] = mds.map((m) => {
+    const ms = (matches.data ?? []).filter((x) => x.matchday_id === m.id);
+    return {
+      number: m.number,
+      closed: !!m.closed_at,
+      played: played.has(m.id),
+      kickoffs: ms.map((x) => Math.min(Date.parse(x.kickoff), Date.parse(x.original_kickoff ?? x.kickoff))),
+      allFinished: ms.length > 0 && ms.every((x) => x.is_finished),
+    };
+  });
+  return pickCurrent(rows, now);
 }

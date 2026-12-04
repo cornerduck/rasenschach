@@ -8,7 +8,7 @@ import { MatchdayLive } from "@/components/MatchdayLive";
 import { ResetMatchday } from "@/components/ResetMatchday";
 import { ResetPlayerDraft } from "@/components/ResetPlayerDraft";
 import { SingleDeviceToggle } from "@/components/SingleDeviceToggle";
-import { StartDraftButton } from "@/components/StartDraftButton";
+import { ResetPrep } from "@/components/ResetPrep";
 import { loadEvaluation } from "@/lib/matchday/evaluation";
 import { formatKickoff, loadMatchday } from "@/lib/matchday/load";
 import { KNIGHT_CATEGORIES } from "@/lib/scoring/players";
@@ -42,7 +42,6 @@ async function Content({ params }: { params: PageProps<"/admin/spieltag/[nummer]
   const r = ev.result;
   const md = ctx.matchday;
   const phase = contextPhase(ctx);
-  const locked = ctx.deadlinePassed || !!md.closedAt;
   const closed = !!md.closedAt;
   const step = nextStep(r, { slot: "bent", isAdmin: true, singleDevice: md.singleDevice });
   const todo = evaluationTodo(r);
@@ -88,44 +87,29 @@ async function Content({ params }: { params: PageProps<"/admin/spieltag/[nummer]
             <h2 className="panel-title">1 · Vorbereitung</h2>
             <ul className="checklist">
               {row(ctx.theses.length === 12, `Thesen: ${ctx.theses.length} von 12`)}
-              {row(!!md.questionValue, `?-Rad: ${md.questionValue ? QUESTION_LABELS[md.questionValue] : "noch nicht gedreht"}`)}
-              {row(!!md.knightCategory, `Springer-Rad: ${md.knightCategory ? KNIGHT_CATEGORIES[md.knightCategory].label : "noch nicht gedreht"}`)}
+            </ul>
+            <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+              Räder, Münzwurf und Drafts laufen danach als Show in der Hauptansicht. Beide dürfen drehen und werfen, die Drafts starten von selbst.
+            </p>
+            <ul className="checklist">
+              {row(!!md.questionValue, `?-Feld: ${md.questionValue ? QUESTION_LABELS[md.questionValue] : "noch nicht gedreht"}`)}
+              {row(!!md.knightCategory, `Springer: ${md.knightCategory ? KNIGHT_CATEGORIES[md.knightCategory].label : "noch nicht gedreht"}`)}
               {row(!!md.thesisStarter, `Münzwurf: ${md.thesisStarter ? `${NAME[md.thesisStarter]} beginnt` : "noch nicht geworfen"}`)}
+              {row(ctx.thesisPickCount >= 10, `Thesen-Draft: ${ctx.draftStarted ? `${ctx.thesisPickCount} von 10 Zügen` : "startet nach dem Münzwurf"}`)}
+              {row(ctx.playerPickCount >= 10, `Spieler-Draft: ${ctx.playerDraftStarted ? `${ctx.playerPickCount} von 10 Zügen` : "startet nach dem Thesen-Draft"}`)}
             </ul>
             <div className="admin-actions">
               <Link className="btn btn-secondary" href={`/admin/spieltag/${number}/thesen`}>
                 Thesen eintragen
               </Link>
-              <Link className="btn btn-secondary" href={`/admin/spieltag/${number}/vorbereitung`}>
-                Räder und Münzwurf
-              </Link>
-              {ctx.prepComplete && !ctx.draftStarted && !locked && <StartDraftButton matchdayId={md.id} number={number} />}
-            </div>
-          </section>
-
-          <section className="panel admin-section">
-            <h2 className="panel-title">2 · Drafts</h2>
-            <ul className="checklist">
-              {row(ctx.thesisPickCount >= 10, `Thesen-Draft: ${ctx.draftStarted ? `${ctx.thesisPickCount} von 10 Zügen` : "nicht gestartet"}`)}
-              {row(ctx.playerPickCount >= 10, `Spieler-Draft: ${ctx.playerDraftStarted ? `${ctx.playerPickCount} von 10 Zügen` : "nicht gestartet"}`)}
-            </ul>
-            <div className="admin-actions">
-              {ctx.thesisPickCount >= 10 && !ctx.playerDraftStarted && !locked && (
-                <StartDraftButton matchdayId={md.id} number={number} kind="spieler" className={`btn btn-${md.thesisStarter === "bent" ? "bjoern" : "bent"}`} />
-              )}
               <Link className="btn btn-secondary" href={`/spieltag/${number}`}>
                 Zur Hauptansicht
               </Link>
             </div>
-            <div className="admin-inline">
-              <span>Ein-Gerät-Modus</span>
-              <SingleDeviceToggle matchdayId={md.id} on={md.singleDevice} isAdmin />
-              <span className="muted" style={{ fontSize: 12 }}>Ist er an, ziehst und bestätigst du in der Hauptansicht auch für Björn.</span>
-            </div>
           </section>
 
           <section className="panel admin-section">
-            <h2 className="panel-title">3 · Auswertung</h2>
+            <h2 className="panel-title">2 · Auswertung</h2>
             <ul className="checklist">
               {row(ctx.matches.length > 0 && finished === ctx.matches.length, `Spiele beendet: ${finished} von ${ctx.matches.length}`)}
               {row(started && ctx.thesisPickCount > 0 && todo.unresolved === 0, `Thesen aufgelöst: ${ctx.thesisPickCount === 0 ? "noch keine gesetzt" : todo.unresolved === 0 ? "alle" : `${todo.unresolved} offen`}`)}
@@ -134,9 +118,23 @@ async function Content({ params }: { params: PageProps<"/admin/spieltag/[nummer]
             </ul>
             <div className="admin-actions">
               <Link className="btn btn-secondary" href={`/admin/spieltag/${number}/werte`}>
-                Werte eintragen
+                Werte eintragen und Thesen auflösen
               </Link>
               {started && <CloseMatchday matchdayId={md.id} closed={closed} canClose={phase === "auswertung"} />}
+            </div>
+          </section>
+
+          <section className="panel admin-section">
+            <h2 className="panel-title">3 · Technisches</h2>
+            <div className="admin-inline">
+              <span>Ein-Gerät-Modus</span>
+              <SingleDeviceToggle matchdayId={md.id} on={md.singleDevice} isAdmin />
+              <span className="muted" style={{ fontSize: 12 }}>Ist er an, drehst, ziehst und bestätigst du in der Hauptansicht auch für Björn.</span>
+            </div>
+            <div className="admin-actions">
+              <Link className="btn btn-secondary" href="/admin">
+                OpenLigaDB-Abgleich, Logos, Bilder
+              </Link>
             </div>
           </section>
         </div>
@@ -144,6 +142,7 @@ async function Content({ params }: { params: PageProps<"/admin/spieltag/[nummer]
         {!closed && (
           <section className="admin-danger" aria-label="Zurücksetzen">
             <h2 className="panel-title">Zurücksetzen</h2>
+            {ctx.prepOpen && (md.questionValue || md.knightCategory || md.thesisStarter) && <ResetPrep matchdayId={md.id} number={number} />}
             {ctx.playerDraftStarted && <ResetPlayerDraft matchdayId={md.id} number={number} />}
             <ResetMatchday matchdayId={md.id} number={number} />
           </section>

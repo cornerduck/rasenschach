@@ -1,61 +1,41 @@
 import Link from "next/link";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import { logout } from "@/app/login/actions";
+import { currentMatchdayNumber } from "@/lib/matchday/load";
 import { getMe } from "@/lib/session";
+import { createClient } from "@/lib/supabase/server";
+import { HeaderShell, NavItems, NavLinks } from "./NavLinks";
 import { Logo } from "./Logo";
 
-type Section = "saison" | "spieltag" | "tabelle" | "statistik" | "archiv" | "admin";
-
-const NAV: { key: Section; label: string; href: string | null }[] = [
-  { key: "saison", label: "Saison", href: "/" },
-  { key: "spieltag", label: "Spieltag", href: "/spieltag" },
-  { key: "tabelle", label: "Tabelle", href: "/tabelle" },
-  { key: "statistik", label: "Statistik", href: "/statistik" },
-  { key: "archiv", label: "Archiv", href: "/#archiv" },
-];
-
-export function AppHeader({ active, chip }: { active: Section; chip?: ReactNode }) {
+/**
+ * Feste Menüleiste im gemeinsamen Layout: Sie bleibt beim Wechsel zwischen den Reitern
+ * stehen, nur der Inhalt darunter wechselt. Der aktive Reiter ergibt sich aus der Adresse.
+ */
+export function AppHeader() {
   return (
-    <header className="app-header">
-      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <Link href="/" className="brand">
-          <Logo />
-          <span className="brand-name">RASENSCHACH</span>
-        </Link>
-        {chip}
-      </div>
+    <HeaderShell>
+      <Link href="/" className="brand">
+        <Logo />
+        <span className="brand-name">RASENSCHACH</span>
+      </Link>
       <nav className="nav" aria-label="Hauptnavigation">
-        {NAV.map((n) =>
-          n.href ? (
-            <Link key={n.key} href={n.href} className="nav-link" aria-current={n.key === active ? "page" : undefined}>
-              {n.label}
-            </Link>
-          ) : (
-            <span key={n.key} className="nav-link" aria-disabled="true" title="Seite folgt">
-              {n.label}
-            </span>
-          ),
-        )}
-        <Suspense fallback={null}>
-          <AdminLink active={active === "admin"} />
+        <Suspense fallback={<NavItems spieltagHref="/spieltag" isAdmin={false} />}>
+          <NavData />
         </Suspense>
         <Suspense fallback={null}>
           <UserMenu />
         </Suspense>
       </nav>
-    </header>
+    </HeaderShell>
   );
 }
 
-/** Menüpunkt „Admin“, nur für Bent */
-async function AdminLink({ active }: { active: boolean }) {
+/** Admin-Menüpunkt und direkter Link auf den aktuellen Spieltag (ohne Umweg über eine Weiterleitung) */
+async function NavData() {
   const me = await getMe();
-  if (!me?.isAdmin) return null;
-  return (
-    <Link href="/admin" className="nav-link" aria-current={active ? "page" : undefined}>
-      Admin
-    </Link>
-  );
+  if (!me) return <NavLinks spieltagHref="/spieltag" isAdmin={false} />;
+  const current = await currentMatchdayNumber(await createClient()).catch(() => null);
+  return <NavLinks spieltagHref={current ? `/spieltag/${current}` : "/spieltag"} isAdmin={me.isAdmin} />;
 }
 
 async function UserMenu() {

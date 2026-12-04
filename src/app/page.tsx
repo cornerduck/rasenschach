@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { SeasonLive } from "@/components/SeasonLive";
-import { AppHeader } from "@/components/AppHeader";
 import { CurrentMatchdayCard } from "@/components/CurrentMatchdayCard";
 import { StandingChart } from "@/components/StandingChart";
 import { cumulative, leadText } from "@/lib/stats/lead";
@@ -18,7 +17,6 @@ export const metadata: Metadata = { title: "Saison · Rasenschach" };
 export default function SeasonPage({ searchParams }: PageProps<"/">) {
   return (
     <>
-      <AppHeader active="saison" />
       <main className="page">
         <Suspense fallback={<SeasonSkeleton />}>
           <SeasonOverview searchParams={searchParams} />

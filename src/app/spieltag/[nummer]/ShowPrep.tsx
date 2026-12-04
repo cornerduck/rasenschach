@@ -1,15 +1,14 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { Coin, COIN_SPIN_MS } from "@/components/Coin";
+import { Coin } from "@/components/Coin";
 import { Wheel, WHEEL_SPIN_MS } from "@/components/Wheel";
 import { KNIGHT_CATEGORIES } from "@/lib/scoring/players";
 import type { KnightCategory, QuestionValue } from "@/lib/scoring/types";
 import { KNIGHT_ORDER, QUESTION_EXPLAIN, QUESTION_LABELS, QUESTION_ORDER, knightExplain } from "@/lib/ui/prep-labels";
-import { StartDraftButton } from "@/components/StartDraftButton";
 import { useRealtime } from "@/lib/supabase/realtime";
-import { resetPrep, spinWheel, tossCoin, type PrepResult, type PrepState } from "@/app/spieltag/[nummer]/actions";
+import { spinWheel, tossCoin, type PrepResult, type PrepState } from "./actions";
 
 type Manager = "bent" | "bjoern";
 
@@ -30,13 +29,11 @@ function useReveal(value: string | null, ms = WHEEL_SPIN_MS) {
 }
 
 /**
- * Hält den Stand der Vorbereitung selbst und hört per Realtime auf den Spieltag.
- * So dreht das Rad beim anderen Gerät mit derselben Animation, ohne dass die Seite
- * neu lädt. Wer die Seite später öffnet, sieht direkt das fertige Ergebnis.
+ * Hält den Stand der Räder selbst und hört per Realtime auf den Spieltag. So dreht das Rad
+ * beim anderen Gerät mit derselben Animation. Wer die Seite später öffnet, sieht direkt das Ergebnis.
  */
 function useLivePrep(matchdayId: number, initial: PrepState) {
   const [state, setState] = useState(initial);
-  // neuer Stand vom Server (z. B. nach Neuladen): übernehmen
   const [prevInitial, setPrevInitial] = useState(initial);
   if (
     initial.questionValue !== prevInitial.questionValue ||
@@ -46,103 +43,93 @@ function useLivePrep(matchdayId: number, initial: PrepState) {
     setPrevInitial(initial);
     setState(initial);
   }
-
-  useRealtime(`vorbereitung-${matchdayId}`, [{ table: "matchdays", event: "UPDATE", filter: `id=eq.${matchdayId}` }], (_table, payload) => {
+  useRealtime(`show-vorbereitung-${matchdayId}`, [{ table: "matchdays", event: "UPDATE", filter: `id=eq.${matchdayId}` }], (_table, payload) => {
     const row = payload.new as { question_value: PrepState["questionValue"]; knight_category: PrepState["knightCategory"]; thesis_starter: PrepState["thesisStarter"] };
     setState({ questionValue: row.question_value, knightCategory: row.knight_category, thesisStarter: row.thesis_starter });
   });
-
   return [state, setState] as const;
 }
 
-export function PrepBoard({
+export interface ShowThesis {
+  id: number;
+  label: string;
+  text: string;
+}
+
+/**
+ * Vorbereitung als Show in der Hauptansicht: Thesen-Vorschau, ?-Rad und Springer-Rad,
+ * danach der Münzwurf. Beide dürfen drehen und werfen (wer zuerst klickt); die Datenbank
+ * lost und lässt jedes nur einmal zu. Mit dem Münzwurf startet der Thesen-Draft von selbst.
+ */
+export function ShowPrep({
   matchdayId,
+  me,
+  theses,
   questionValue: initialQuestion,
   knightCategory: initialKnight,
   thesisStarter: initialStarter,
-  thesesCount,
   open,
-  isAdmin,
-  number,
-  draftStarted,
 }: {
   matchdayId: number;
+  /** eigenes Konto; null = nur zuschauen */
+  me: Manager | null;
+  theses: ShowThesis[];
   questionValue: QuestionValue | null;
   knightCategory: KnightCategory | null;
   thesisStarter: Manager | null;
-  thesesCount: number;
+  /** Vorbereitung noch möglich (Deadline offen, nicht abgeschlossen) */
   open: boolean;
-  isAdmin: boolean;
-  number: number;
-  draftStarted: boolean;
 }) {
+  const router = useRouter();
   const [{ questionValue, knightCategory, thesisStarter }, setState] = useLivePrep(matchdayId, {
     questionValue: initialQuestion,
     knightCategory: initialKnight,
     thesisStarter: initialStarter,
   });
   const [pending, startTransition] = useTransition();
+  const [tossing, setTossing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const qShown = useReveal(questionValue);
   const kShown = useReveal(knightCategory);
-  const sShown = useReveal(thesisStarter, COIN_SPIN_MS) as Manager | null;
-  const NAME: Record<Manager, string> = { bent: "Bent", bjoern: "Björn" };
+  const ready = theses.length === 12;
+  const canAct = !!me && open && ready;
+  const wheelsDone = !!questionValue && !!knightCategory;
 
-  const run = (fn: () => Promise<PrepResult>) =>
+  const run = (fn: () => Promise<PrepResult>, onOk?: () => void) =>
     startTransition(async () => {
       setError(null);
       const res = await fn();
-      if (res.ok) setState(res.state);
-      else setError(res.error);
+      if (res.ok) {
+        setState(res.state);
+        onOk?.();
+      } else setError(res.error);
     });
 
-  const ready = [
-    { label: `${thesesCount}/12 Thesen`, done: thesesCount === 12 },
-    { label: "Münzwurf", done: !!thesisStarter },
-    { label: "?-Feld", done: !!questionValue },
-    { label: "Springer-Feld", done: !!knightCategory },
-  ];
+  const toss = () => {
+    setTossing(true);
+    // Der Wurf startet den Thesen-Draft; die Seite wechselt dann mit Münz-Animation in den Draft
+    run(
+      () => tossCoin(matchdayId),
+      () => router.refresh(),
+    );
+  };
+
+  if (!ready) {
+    return (
+      <p className="calm-note" role="status">
+        Bent trägt die Thesen ein ({theses.length} von 12). Danach dreht ihr hier die Räder und werft die Münze.
+      </p>
+    );
+  }
 
   return (
-    <>
+    <div className="show-prep">
       {error && (
         <p className="error-box" role="alert">
           {error}
         </p>
       )}
-      <div className="prep-grid">
-        <section className="prep-panel centered">
-          <div className="prep-head">
-            <h2>Wer beginnt?</h2>
-            <span className="muted">Münzwurf: Wer gewinnt, beginnt den Thesen-Draft.</span>
-          </div>
-          <Coin result={thesisStarter} />
-          <div className="wheel-result" aria-live="polite">
-            {sShown ? (
-              <>
-                <span className="wheel-value" style={{ color: sShown === "bent" ? "var(--bent-light)" : "var(--bjoern-light)" }}>
-                  {NAME[sShown]} beginnt
-                </span>
-                <span className="muted" style={{ fontSize: 13 }}>
-                  Thesen-Draft: {NAME[sShown]} · Spieler-Draft: {NAME[sShown === "bent" ? "bjoern" : "bent"]}
-                </span>
-              </>
-            ) : (
-              <span className="faint">{thesisStarter ? "…" : "noch nicht geworfen"}</span>
-            )}
-          </div>
-          {open && !thesisStarter && (
-            <button type="button" className="btn btn-primary" disabled={pending} onClick={() => run(() => tossCoin(matchdayId))}>
-              Münze werfen
-            </button>
-          )}
-          {open && thesisStarter && isAdmin && (
-            <button type="button" className="btn btn-ghost" disabled={pending} onClick={() => run(() => resetPrep(matchdayId, "start"))}>
-              Zurücksetzen (Admin)
-            </button>
-          )}
-        </section>
-
+      <div className="prep-grid show-stage">
         <section className="prep-panel centered">
           <div className="prep-head">
             <h2>?-Feld</h2>
@@ -165,14 +152,9 @@ export function PrepBoard({
               <span className="faint">{questionValue ? "…" : "noch nicht gedreht"}</span>
             )}
           </div>
-          {open && !questionValue && (
-            <button type="button" className="btn btn-primary" disabled={pending} onClick={() => run(() => spinWheel(matchdayId, "frage"))}>
+          {canAct && !questionValue && (
+            <button type="button" className={`btn btn-${me}`} disabled={pending} onClick={() => run(() => spinWheel(matchdayId, "frage"))}>
               Rad drehen
-            </button>
-          )}
-          {open && questionValue && isAdmin && (
-            <button type="button" className="btn btn-ghost" disabled={pending} onClick={() => run(() => resetPrep(matchdayId, "frage"))}>
-              Zurücksetzen (Admin)
             </button>
           )}
         </section>
@@ -200,44 +182,42 @@ export function PrepBoard({
               <span className="faint">{knightCategory ? "…" : "noch nicht gedreht"}</span>
             )}
           </div>
-          {open && !knightCategory && (
-            <button type="button" className="btn btn-primary" disabled={pending} onClick={() => run(() => spinWheel(matchdayId, "springer"))}>
+          {canAct && !knightCategory && (
+            <button type="button" className={`btn btn-${me}`} disabled={pending} onClick={() => run(() => spinWheel(matchdayId, "springer"))}>
               Rad drehen
             </button>
           )}
-          {open && knightCategory && isAdmin && (
-            <button type="button" className="btn btn-ghost" disabled={pending} onClick={() => run(() => resetPrep(matchdayId, "springer"))}>
-              Zurücksetzen (Admin)
+        </section>
+
+        <section className={`prep-panel centered${wheelsDone ? "" : " is-waiting"}`}>
+          <div className="prep-head">
+            <h2>Wer beginnt?</h2>
+            <span className="muted">Münzwurf: Wer gewinnt, beginnt den Thesen-Draft.</span>
+          </div>
+          {/* Die Münze fliegt beim Übergang in den Draft, hier liegt sie bereit */}
+          <Coin result={null} />
+          <div className="wheel-result" aria-live="polite">
+            <span className="faint">{tossing || thesisStarter ? "Die Münze fliegt …" : wheelsDone ? "bereit" : "erst beide Räder drehen"}</span>
+          </div>
+          {canAct && wheelsDone && !thesisStarter && (
+            <button type="button" className={`btn btn-${me}`} disabled={pending || tossing} onClick={toss}>
+              Münze werfen
             </button>
           )}
         </section>
       </div>
 
-      <div className="prep-footer">
-        <ul className="ready-list" aria-label="Bereit für den Draft">
-          {ready.map((r) => (
-            <li key={r.label} className={r.done ? "done" : "open"}>
-              {r.done ? "✓" : "○"} {r.label}
+      <section className="panel show-theses" aria-label="Die Thesen dieses Spieltags">
+        <h2 className="panel-title">Die 12 Thesen</h2>
+        <ol className="show-thesis-list">
+          {theses.map((t) => (
+            <li key={t.id}>
+              <span className="label-small">{t.label}</span>
+              <span>{t.text}</span>
             </li>
           ))}
-        </ul>
-        {thesesCount < 12 && (
-          <Link className="btn btn-secondary" href={`/admin/spieltag/${number}/thesen`}>
-            Zu den Thesen
-          </Link>
-        )}
-        {draftStarted ? (
-          <Link className="btn btn-bent" href={`/spieltag/${number}`}>
-            Zum Draft (Hauptansicht)
-          </Link>
-        ) : ready.every((r) => r.done) ? (
-          <StartDraftButton matchdayId={matchdayId} number={number} />
-        ) : (
-          <span className="btn btn-bent" aria-disabled="true" title="Erst alles vorbereiten">
-            Thesen-Draft starten
-          </span>
-        )}
-      </div>
-    </>
+        </ol>
+      </section>
+    </div>
   );
 }

@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { resetPlayerDraft } from "@/app/spieltag/[nummer]/actions";
-import { ResetMatchday } from "./ResetMatchday";
 
 /** Admin: nur den Spieler-Draft löschen (Thesen-Draft bleibt), mit Sicherheitsabfrage */
 export function ResetPlayerDraft({ matchdayId, number }: { matchdayId: number; number: number }) {
@@ -25,8 +24,7 @@ export function ResetPlayerDraft({ matchdayId, number }: { matchdayId: number; n
     });
 
   return (
-    <>
-      <div className="admin-zone">
+    <div className="admin-zone">
         <span className="chip-admin">ADMIN</span>
         <span className="muted" style={{ fontSize: 13 }}>
           Nur den Spieler-Draft löschen und neu beginnen. Der Thesen-Draft bleibt.
@@ -47,7 +45,7 @@ export function ResetPlayerDraft({ matchdayId, number }: { matchdayId: number; n
           </h2>
           <p>
             Das löscht <strong>alle gesetzten Spieler</strong> dieses Spieltags. Thesen, Räder, Münzwurf und Thesen-Draft bleiben.
-            Beide landen wieder beim fertigen Thesen-Draft und können den Spieler-Draft neu starten.
+            Der Spieler-Draft beginnt sofort wieder von vorn.
           </p>
           {error && (
             <p className="error-box" role="alert">
@@ -63,8 +61,6 @@ export function ResetPlayerDraft({ matchdayId, number }: { matchdayId: number; n
             </button>
           </div>
         </dialog>
-      </div>
-      <ResetMatchday matchdayId={matchdayId} number={number} />
-    </>
+    </div>
   );
 }

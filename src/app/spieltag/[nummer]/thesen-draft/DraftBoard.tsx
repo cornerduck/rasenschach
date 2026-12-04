@@ -294,7 +294,7 @@ export function DraftBoard({
           {done ? (
             <div className="done-bar">
               <span>Alle 10 Thesen sind gesetzt. Als Nächstes der Spieler-Draft, {NAME[starter === "bent" ? "bjoern" : "bent"]} beginnt.</span>
-              <span className="muted">{playerDraftStarted ? "Der Spieler-Draft läuft." : locked ? "Deadline vorbei" : "Bent startet ihn gleich."}</span>
+              <span className="muted">{playerDraftStarted ? "Der Spieler-Draft läuft." : locked ? "Deadline vorbei" : "Der Spieler-Draft startet gleich."}</span>
             </div>
           ) : (
             <span className="muted" style={{ fontSize: 12 }}>

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AppHeader } from "@/components/AppHeader";
 import { ClubLogo } from "@/components/ClubLogo";
 import { currentSeason } from "@/lib/matchday/load";
 import { getMe, requireAdmin } from "@/lib/session";
@@ -14,7 +13,6 @@ export const metadata: Metadata = { title: "Vereine · Rasenschach" };
 export default function ClubsPage() {
   return (
     <>
-      <AppHeader active="admin" />
       <main className="page">
         <Suspense fallback={<div className="skeleton" style={{ minHeight: 400 }} />}>
           <Clubs />

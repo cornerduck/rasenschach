@@ -76,8 +76,9 @@ export function Wheel({
             const am = i * step;
             const win = settled && i === winner;
             const lr = radial ? 86 : 92;
-            const tx = C + lr * Math.cos(rad(am));
-            const ty = C + lr * Math.sin(rad(am));
+            // gerundet, damit Server und Browser exakt dieselben Zahlen erzeugen
+            const tx = Number((C + lr * Math.cos(rad(am))).toFixed(2));
+            const ty = Number((C + lr * Math.sin(rad(am))).toFixed(2));
             return (
               <g key={label}>
                 <path
