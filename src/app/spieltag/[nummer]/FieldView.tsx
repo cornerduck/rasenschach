@@ -1,11 +1,13 @@
 import { ClubLogo } from "@/components/ClubLogo";
+import { PieceInfo } from "@/components/PieceInfo";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import type { EvalPlayer, loadEvaluation } from "@/lib/matchday/evaluation";
 import { formatKickoff, type MatchdayContext, type MatchRow } from "@/lib/matchday/load";
 import { confirmableFor } from "@/lib/matchday/single-device";
 import type { Manager, PlayerResult, ThesisResult } from "@/lib/scoring/assemble";
 import { THESIS_FIELD_ORDER, thesisPoints } from "@/lib/scoring/theses";
-import type { QuestionValue, ThesisField } from "@/lib/scoring/types";
+import type { Piece, QuestionValue, ThesisField } from "@/lib/scoring/types";
+import { knightLine } from "@/lib/ui/piece-rules";
 import type { Me } from "@/lib/session";
 import { clubLogo } from "@/lib/ui/club";
 import { signed } from "@/lib/ui/evaluation";
@@ -37,19 +39,38 @@ export function FieldView({ ctx, ev, me }: { ctx: MatchdayContext; ev: Evaluatio
     </div>
   );
 
-  const playerCard = (m: Manager, p: PlayerResult | undefined, key: string) => {
-    if (!p) return empty(m, key);
+  // Figur mit Info-Symbol; beim Springer steht die geloste Kategorie direkt darunter
+  const pieceHead = (m: Manager, piece: Piece) => (
+    <span className="field-card-tag-wrap">
+      <span className={`field-card-tag tag-${m}`}>{PIECE_LABEL[piece]}</span>
+      <PieceInfo piece={piece} knight={md.knightCategory} />
+    </span>
+  );
+  const knightNote = (piece: Piece) =>
+    piece === "springer" ? <span className={`knight-line${md.knightCategory ? "" : " is-open"}`}>{knightLine(md.knightCategory)}</span> : null;
+
+  const playerCard = (m: Manager, p: PlayerResult | undefined, piece: Piece) => {
+    const key = piece;
+    if (!p)
+      return (
+        <div key={key} className={`field-card field-empty empty-${m}`}>
+          <div className="field-card-top">{pieceHead(m, piece)}</div>
+          {knightNote(piece)}
+          <span className="faint">{emptyLabel}</span>
+        </div>
+      );
     const info = ev.players.get(p.playerId);
     const lines = p.score.lines.filter((l) => l.points !== 0 || l.label === "Nicht eingesetzt" || l.label.endsWith("Gegentore"));
     return (
       <div key={key} className={`field-card card-${m}`}>
         <div className="field-card-top">
-          <span className={`field-card-tag tag-${m}`}>{PIECE_LABEL[p.piece]}</span>
+          {pieceHead(m, p.piece)}
           <span className="field-card-meta with-logo">
             {info?.club && <ClubLogo club={info.club.logo} size={16} decorative fallback="dot" />}
             {info ? `${info.position ?? ""} · ${info.club?.code ?? ""}` : ""}
           </span>
         </div>
+        {knightNote(p.piece)}
         <div className="field-card-player">
           {info && <Kit p={info} />}
           <span className="field-card-name">{(info?.shortName ?? `Spieler #${p.playerId}`).toUpperCase()}</span>

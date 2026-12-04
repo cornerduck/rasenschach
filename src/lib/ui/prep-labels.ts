@@ -1,4 +1,5 @@
-import { KNIGHT_CATEGORIES } from "@/lib/scoring/players";
+import { KNIGHT_CATEGORIES } from "@/lib/scoring/rules";
+import { knightThresholds, podiumText, questionExplain } from "./piece-rules";
 import type { KnightCategory, QuestionValue } from "@/lib/scoring/types";
 
 /** Reihenfolge der Felder auf dem ?-Rad (wie im Entwurf) */
@@ -10,13 +11,7 @@ export const QUESTION_LABELS: Record<QuestionValue, string> = {
   plus_3: "+3",
   minus_3: "−3",
 };
-export const QUESTION_EXPLAIN: Record<QuestionValue, string> = {
-  plus_minus_3: "Trifft ein +3 · trifft nicht ein −3",
-  plus_1: "Trifft ein +1 · trifft nicht ein 0",
-  plus_2: "Trifft ein +2 · trifft nicht ein 0",
-  plus_3: "Trifft ein +3 · trifft nicht ein 0",
-  minus_3: "Trifft ein −3 · trifft nicht ein 0",
-};
+export const QUESTION_EXPLAIN = Object.fromEntries(QUESTION_ORDER.map((q) => [q, questionExplain(q)])) as Record<QuestionValue, string>;
 
 /** Kurzerklärung unter dem ?-Feld, wie bei den festen Feldern */
 export const QUESTION_SHORT: Record<QuestionValue, string> = {
@@ -41,10 +36,8 @@ export const KNIGHT_ORDER: KnightCategory[] = [
   "laser",
 ];
 
-const num = (n: number) => n.toLocaleString("de-DE", { maximumFractionDigits: 2, minimumFractionDigits: n % 1 ? (n * 10) % 1 ? 2 : 1 : 0 });
-
+/** Springer-Kategorie unter dem Rad, aus den zentralen Regeln */
 export function knightExplain(c: KnightCategory): string {
   const k = KNIGHT_CATEGORIES[c];
-  const unit = (v: number) => (k.unit === "%" ? `${num(v)} %` : k.unit ? `${num(v)} ${k.unit}` : num(v));
-  return `${k.metric}: +1 ab ${unit(k.one)} · +2 ab ${unit(k.two)} · Platz 1–3 ligaweit +3/+2/+1`;
+  return `${k.metric}: ${knightThresholds(k).replace(", ", " · ")} · ligaweit ${podiumText()}`;
 }

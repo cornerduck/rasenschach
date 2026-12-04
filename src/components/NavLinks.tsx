@@ -4,13 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-type Section = "saison" | "spieltag" | "tabelle" | "statistik" | "archiv" | "admin";
+type Section = "saison" | "spieltag" | "tabelle" | "statistik" | "regeln" | "archiv" | "admin";
 
 function sectionOf(path: string): Section | null {
   if (path === "/") return "saison";
   if (path.startsWith("/spieltag")) return "spieltag";
   if (path.startsWith("/tabelle")) return "tabelle";
   if (path.startsWith("/statistik")) return "statistik";
+  if (path.startsWith("/regeln")) return "regeln";
   if (path.startsWith("/archiv")) return "archiv";
   if (path.startsWith("/admin")) return "admin";
   return null;
@@ -33,6 +34,7 @@ export function NavItems({ spieltagHref, isAdmin, active = null }: { spieltagHre
     { key: "spieltag", label: "Spieltag", href: spieltagHref },
     { key: "tabelle", label: "Tabelle", href: "/tabelle" },
     { key: "statistik", label: "Statistik", href: "/statistik" },
+    { key: "regeln", label: "Regeln", href: "/regeln" },
     { key: "archiv", label: "Archiv", href: "/archiv" },
     ...(isAdmin ? [{ key: "admin" as const, label: "Admin", href: "/admin" }] : []),
   ];

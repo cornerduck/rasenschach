@@ -1,3 +1,5 @@
+import { PODIUM } from "./rules";
+
 /**
  * Ligaweite Platzierungen (Regelwerk 4, „Ligaweite Boni“).
  * Verglichen wird mit allen Bundesligaspielern des Spieltags. Teilen sich mehrere einen
@@ -27,10 +29,7 @@ export function leagueRanks<Id>(
 
 /** Punkte für Platz 1/2/3 (Läufer-Laufleistung und alle Springer-Kategorien). */
 export function podiumPoints(rank: number | undefined): number {
-  if (rank === 1) return 3;
-  if (rank === 2) return 2;
-  if (rank === 3) return 1;
-  return 0;
+  return rank !== undefined && rank >= 1 && rank <= PODIUM.length ? PODIUM[rank - 1] : 0;
 }
 
 /** Wie viele Plätze zählen pro ligaweitem Wert? Laufleistung und Springer: Platz 1–3, sonst nur Platz 1. */

@@ -12,6 +12,7 @@ import { useRealtime } from "@/lib/supabase/realtime";
 import { PIECE_LABEL, PIECE_ORDER, POSITION_LABEL, POSITION_ORDER, pieceRole, type Position } from "@/lib/ui/pieces";
 import { HandoverOverlay } from "@/components/HandoverOverlay";
 import { PieceInfo } from "@/components/PieceInfo";
+import { knightLine } from "@/lib/ui/piece-rules";
 import { draftActor, handoverTo } from "@/lib/matchday/single-device";
 import { makePlayerPick } from "@/app/spieltag/[nummer]/actions";
 
@@ -352,7 +353,11 @@ export function PlayerDraftBoard({
                       {PIECE_LABEL[piece]}
                       <PieceInfo piece={piece} knight={knight} matchdayId={matchdayId} />
                     </span>
-                    <span className="label-small muted">{pieceRole(piece, knight)}</span>
+                    {piece === "springer" ? (
+                      <span className={`knight-line${knight ? "" : " is-open"}`}>{knightLine(knight)}</span>
+                    ) : (
+                      <span className="label-small muted">{pieceRole(piece, knight)}</span>
+                    )}
                   </div>
                 ))}
               </div>

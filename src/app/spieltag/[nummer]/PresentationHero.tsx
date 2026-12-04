@@ -7,7 +7,7 @@ import { KNIGHT_CATEGORIES } from "@/lib/scoring/players";
 import type { KnightCategory, QuestionValue } from "@/lib/scoring/types";
 import { signed } from "@/lib/ui/evaluation";
 import type { Phase } from "@/lib/ui/next-step";
-import { formatThreshold } from "@/lib/ui/piece-rules";
+import { knightThresholds } from "@/lib/ui/piece-rules";
 import { QUESTION_LABELS } from "@/lib/ui/prep-labels";
 
 const STATUS: Record<Phase, string> = {
@@ -71,7 +71,7 @@ export function PresentationHero({
         {!started && deadline && <Countdown deadline={deadline} now={now} />}
         <span className="muted">
           ?-Feld {questionValue ? QUESTION_LABELS[questionValue] : "noch nicht gelost"} · Springer{" "}
-          {k ? `${k.label} (+1 ab ${formatThreshold(k.one, k.unit)}, +2 ab ${formatThreshold(k.two, k.unit)})` : "noch nicht gelost"}
+          {k ? `${k.label} (${knightThresholds(k)})` : "noch nicht gelost"}
           {starter && phase === "vorbereitung" && ` · ${starter === "bent" ? "Bent" : "Björn"} beginnt`}
         </span>
       </div>
