@@ -29,8 +29,9 @@ describe("Thesen (Regelwerk 2)", () => {
     expect(f("minus_3")).toEqual([-3, 0]);
     expect(f("plus_minus_3")).toEqual([3, -3]);
   });
-  it("zählt erst, wenn beide bestätigt haben", () => {
-    expect(thesisPoints("plus_1", { outcome: true, confirmedBent: true, confirmedBjoern: false }, null)).toBeNull();
+  it("zählt sofort, sobald Bent aufgelöst hat; offen = null", () => {
+    expect(thesisPoints("plus_1", { outcome: true }, null)).toBe(1);
+    expect(thesisPoints("plus_1", { outcome: null }, null)).toBeNull();
   });
 });
 

@@ -16,7 +16,7 @@ export interface ProgressItem {
 /** Checkliste oben auf „Werte eintragen“ */
 export function evaluationProgress(input: {
   players: { missing?: string[] }[];
-  theses: { outcome: boolean | null; confirmedBent: boolean; confirmedBjoern: boolean }[];
+  theses: { outcome: boolean | null }[];
   leagueKeys: string[];
   missingLeague: string[];
   matches: { finished: number; total: number };
@@ -27,7 +27,6 @@ export function evaluationProgress(input: {
     { key: "spiele", label: "Spielen beendet", done: input.matches.finished, total: input.matches.total, note: input.matches.finished < input.matches.total ? "Nachholspiele abwarten" : undefined },
     { key: "spieler", label: "Spielern erfasst", done: input.players.filter((p) => !p.missing?.length).length, total: input.players.length },
     { key: "thesen", label: "Thesen aufgelöst", done: input.theses.filter((t) => t.outcome !== null).length, total: input.theses.length },
-    { key: "bestaetigt", label: "Thesen von beiden bestätigt", done: input.theses.filter((t) => t.outcome !== null && t.confirmedBent && t.confirmedBjoern).length, total: input.theses.length },
     { key: "ligaweit", label: "Ligaweit", done: leagueDone, total: input.leagueKeys.length },
     ...(input.unassignedScorers > 0
       ? [{ key: "torschuetzen", label: "Torschützen zugeordnet", done: 0, total: input.unassignedScorers, note: `${input.unassignedScorers} ohne Zuordnung (npm run torschuetzen)` }]

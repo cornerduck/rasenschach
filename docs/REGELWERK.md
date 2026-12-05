@@ -44,7 +44,7 @@ P1 setzt 1 These, P2 setzt 2, P1 setzt 2, P2 setzt 2, P1 setzt 2, P2 setzt 1. P1
 
 ### Auflösung
 
-Nach dem Spieltag wird für jede These eingetragen, ob sie eingetroffen ist. Eine These gilt erst als gewertet, wenn **beide** (Bent und Björn) bestätigt haben. Thesen zu abgesagten oder verlegten Spielen bleiben gültig und werden nach dem Nachholspiel aufgelöst.
+Nach dem Spieltag löst Bent jede gesetzte These auf: eingetroffen oder nicht eingetroffen. Seine Auflösung gilt sofort als final, eine Bestätigung durch Björn gibt es nicht (geändert am 05.12.2026). Bent kann eine Auflösung bis zum Abschluss des Spieltags ändern oder auf „offen“ zurücksetzen. Thesen zu abgesagten oder verlegten Spielen bleiben gültig und werden nach dem Nachholspiel aufgelöst.
 
 ## 3. Spieler-Draft
 
@@ -133,7 +133,7 @@ Verglichen wird mit **allen** Bundesligaspielern des Spieltags. Teilen sich mehr
 - Die Saison gewinnt, wer nach dem 34. Spieltag die meisten Gesamtpunkte hat. Kein Tiebreaker, kein Joker.
 - Spieltagspunkte = Thesenpunkte + Spielerpunkte, werden dem Gesamtkonto gutgeschrieben.
 - Der Spieltagssieger wird nur als Statistik angezeigt, zählt nicht für die Wertung.
-- Ein Spieltag wird erst abgeschlossen, wenn alle seine Spiele gespielt sind (Nachholspiele abwarten), alle Thesen von beiden bestätigt sind und der Admin ihn freigibt.
+- Ein Spieltag wird erst abgeschlossen, wenn alle seine Spiele gespielt sind (Nachholspiele abwarten), alle gesetzten Thesen von Bent aufgelöst sind und der Admin ihn freigibt.
 - Abgeschlossene Saisons bleiben mit allen Spieltagen im Archiv gespeichert.
 
 ### Festgelegte Auslegungen (bestätigt 09.11.2026)

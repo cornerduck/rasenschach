@@ -15,17 +15,15 @@ export const THESIS_FIELD_LABELS: Record<ThesisField, string> = {
 export interface ThesisResolution {
   /** true = eingetroffen, false = nicht eingetroffen, null = noch offen */
   outcome: boolean | null;
-  confirmedBent: boolean;
-  confirmedBjoern: boolean;
 }
 
-/** Eine These zählt erst, wenn ein Ergebnis feststeht und beide bestätigt haben. */
+/** Eine These zählt, sobald Bent sie aufgelöst hat (Regelwerk 2, seit 05.12.2026 ohne Bestätigung). */
 export function isThesisScored(r: ThesisResolution): boolean {
-  return r.outcome !== null && r.confirmedBent && r.confirmedBjoern;
+  return r.outcome !== null;
 }
 
 /**
- * Punkte einer gesetzten These. Gibt null zurück, solange sie nicht gewertet ist.
+ * Punkte einer gesetzten These. Gibt null zurück, solange sie offen ist.
  * Das ?-Feld braucht den gelosten Wert des Spieltags.
  */
 export function thesisPoints(

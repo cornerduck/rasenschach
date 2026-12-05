@@ -2,7 +2,9 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 /** Alte Adresse: alles läuft jetzt in der Hauptansicht des Spieltags */
-export default function Moved({ params }: PageProps<"/spieltag/[nummer]/spielfeld">) {
+export default function Moved({
+  params,
+}: PageProps<"/spieltag/[nummer]/spielfeld">) {
   return (
     <Suspense fallback={null}>
       <Go params={params} />
@@ -10,7 +12,11 @@ export default function Moved({ params }: PageProps<"/spieltag/[nummer]/spielfel
   );
 }
 
-async function Go({ params }: { params: PageProps<"/spieltag/[nummer]/spielfeld">["params"] }): Promise<null> {
+async function Go({
+  params,
+}: {
+  params: PageProps<"/spieltag/[nummer]/spielfeld">["params"];
+}): Promise<null> {
   const { nummer } = await params;
   redirect(`/spieltag/${encodeURIComponent(nummer)}`);
 }

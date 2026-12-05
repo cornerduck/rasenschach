@@ -61,16 +61,11 @@ async function loadRaw(db: SupabaseClient, mdRows: MdRow[]): Promise<MatchdayRaw
       theses: {
         text: string;
         outcome: boolean | null;
-        confirmed_bent: boolean;
-        confirmed_bjoern: boolean;
-        confirmed_bent_shared?: boolean;
-        confirmed_bjoern_shared?: boolean;
       };
     }>((a, b) =>
       db
         .from("thesis_picks")
-        // theses(*): läuft auch, solange die Spalten für den Ein-Gerät-Modus noch fehlen
-        .select("matchday_id, manager, field, pick_no, thesis_id, theses(*)")
+        .select("matchday_id, manager, field, pick_no, thesis_id, theses(text, outcome)")
         .in("matchday_id", ids)
         .order("id")
         .range(a, b) as never,
@@ -152,10 +147,6 @@ async function loadRaw(db: SupabaseClient, mdRows: MdRow[]): Promise<MatchdayRaw
       thesisId: t.thesis_id,
       text: t.theses.text,
       outcome: t.theses.outcome,
-      confirmedBent: t.theses.confirmed_bent,
-      confirmedBjoern: t.theses.confirmed_bjoern,
-      sharedBent: !!t.theses.confirmed_bent_shared,
-      sharedBjoern: !!t.theses.confirmed_bjoern_shared,
     })),
     playerPicks: (ppBy.get(md.id) ?? []).map((p) => ({
       manager: p.manager,

@@ -79,7 +79,7 @@ const isRunning = (r: MatchdayResult) => r.played && (r.status === "laeuft" || r
  * auf −/+3, −1 und ?-Feld −3: nicht eingetroffen). Festgelegt am 10.11.2026.
  */
 export function thesisRight(field: ThesisField, outcome: boolean, questionValue: MatchdayResult["questionValue"]): boolean {
-  const both = (o: boolean) => thesisPoints(field, { outcome: o, confirmedBent: true, confirmedBjoern: true }, questionValue ?? null)!;
+  const both = (o: boolean) => thesisPoints(field, { outcome: o }, questionValue ?? null)!;
   const hit = both(true);
   const miss = both(false);
   return outcome ? hit > miss : miss > hit;

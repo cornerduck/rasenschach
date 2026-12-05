@@ -44,7 +44,6 @@ export interface NextStep {
 }
 
 const NAME: Record<Manager, string> = { bent: "Bent", bjoern: "Björn" };
-const other = (m: Manager): Manager => (m === "bent" ? "bjoern" : "bent");
 
 /** Offene Arbeit in der Auswertung */
 export function evaluationTodo(r: MatchdayResult) {
@@ -52,10 +51,6 @@ export function evaluationTodo(r: MatchdayResult) {
   const players = [...r.bent.players, ...r.bjoern.players];
   return {
     unresolved: theses.filter((t) => t.outcome === null).length,
-    unconfirmed: {
-      bent: theses.filter((t) => t.outcome !== null && !t.confirmedBent).length,
-      bjoern: theses.filter((t) => t.outcome !== null && !t.confirmedBjoern).length,
-    },
     playersMissing: players.filter((p) => (p.missing?.length ?? 0) > 0).length,
     leagueMissing: r.missingLeagueStats.length,
   };
@@ -122,25 +117,12 @@ export function nextStep(r: MatchdayResult, v: Viewer): NextStep {
         t.playersMissing && plural(t.playersMissing, "Spieler ohne Werte", "Spieler ohne Werte"),
         t.leagueMissing && `Ligaweit ${plural(t.leagueMissing, "Wert fehlt", "Werte fehlen")}`,
       ].filter(Boolean) as string[];
-      const adminSlot: Manager = "bent";
-      const partner = other(adminSlot);
+      // Auflösen und Werte eintragen macht nur Bent; seine Auflösung gilt sofort
       if (v.isAdmin) {
-        if (work.length || t.unconfirmed[adminSlot]) {
-          return { ...base, status: "Auswertung", detail: work.join(" · ") || "Deine Bestätigungen fehlen.", action: doIt("Werte eintragen", "werte") };
-        }
-        if (t.unconfirmed[partner]) {
-          const detail = `${NAME[partner]} muss noch ${plural(t.unconfirmed[partner], "These", "Thesen")} bestätigen.`;
-          return v.singleDevice
-            ? { ...base, status: "Auswertung", detail, action: { label: `Für ${NAME[partner]} bestätigen`, path: "", tone: partner, primary: true } }
-            : { ...base, status: "Auswertung", detail, action: { label: `${NAME[partner]} muss bestätigen`, path: "", tone: partner, primary: false } };
-        }
-        return { ...base, status: "Auswertung fertig", detail: "Alles erfasst und bestätigt.", action: doIt("Spieltag abschließen", "admin") };
-      }
-      if (me && t.unconfirmed[me]) {
-        return { ...base, status: "Auswertung", detail: `${plural(t.unconfirmed[me], "These wartet", "Thesen warten")} auf deine Bestätigung.`, action: doIt("Thesen bestätigen", "") };
+        if (work.length) return { ...base, status: "Auswertung", detail: work.join(" · "), action: doIt("Werte eintragen", "werte") };
+        return { ...base, status: "Auswertung fertig", detail: "Alle Thesen aufgelöst, alle Werte erfasst.", action: doIt("Spieltag abschließen", "admin") };
       }
       if (work.length) return { ...base, status: "Auswertung", detail: `${work.join(" · ")}. Bent trägt ein.`, action: watch("Bent trägt Werte ein", "") };
-      if (me && t.unconfirmed[other(me)]) return { ...base, status: "Auswertung", detail: `${NAME[other(me)]} muss noch bestätigen.`, action: watch(`${NAME[other(me)]} muss bestätigen`, "") };
       return { ...base, status: "Auswertung fertig", detail: "Bent muss den Spieltag noch freigeben.", action: watch("Bent schließt ab", "") };
     }
     case "abgeschlossen":

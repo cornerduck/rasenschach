@@ -19,18 +19,26 @@ export interface ThesisItem {
   buttonProps?: ButtonHTMLAttributes<HTMLButtonElement>;
 }
 
-/** Thesen-Box rechts: alle 12 Thesen, gesetzte mit Feld in Spielerfarbe markiert */
+/** Felder pro Thesen-Draft (5 pro Spieler) */
+const DRAFT_PICKS = 10;
+
+/**
+ * Thesen-Box rechts: nur die noch freien Thesen (gesetzte stehen auf dem Brett). Nach dem
+ * Thesen-Draft bleiben die zwei übrigen dezent unter „Nicht gesetzt“.
+ */
 export function ThesesBox({ items, title = "Thesen", hint }: { items: ThesisItem[]; title?: string; hint?: ReactNode }) {
   const set = items.filter((t) => t.owner).length;
+  const free = items.filter((t) => !t.owner);
+  const done = set >= DRAFT_PICKS;
   return (
-    <section className="side-box theses-box" aria-label="Thesen">
+    <section className={`side-box theses-box${done ? " is-leftover" : ""}`} aria-label={done ? "Nicht gesetzte Thesen" : "Thesen"}>
       <header className="side-box-head">
-        <h2 className="side-box-title">{title}</h2>
-        <span className="side-box-count">{set ? `${set} von ${items.length} gesetzt` : `${items.length}`}</span>
+        <h2 className="side-box-title">{done ? "Nicht gesetzt" : title}</h2>
+        <span className="side-box-count">{done ? free.length : set ? `${free.length} frei · ${set} gesetzt` : `${items.length}`}</span>
       </header>
       {hint && <p className="side-box-hint">{hint}</p>}
       <ol className="side-box-body thesis-list">
-        {items.map((t) => {
+        {free.map((t) => {
           const inner = (
             <>
               <span className="ti-top">

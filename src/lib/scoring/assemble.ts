@@ -31,11 +31,6 @@ export interface RawThesisPick {
   thesisId: number;
   text: string;
   outcome: boolean | null;
-  confirmedBent: boolean;
-  confirmedBjoern: boolean;
-  /** Bestätigung am gemeinsamen Gerät (Ein-Gerät-Modus) abgegeben */
-  sharedBent?: boolean;
-  sharedBjoern?: boolean;
 }
 
 export interface RawPlayerPick {
@@ -132,12 +127,7 @@ export interface ThesisResult {
   thesisId: number;
   text: string;
   outcome: boolean | null;
-  confirmedBent: boolean;
-  confirmedBjoern: boolean;
-  /** Bestätigung am gemeinsamen Gerät abgegeben */
-  sharedBent: boolean;
-  sharedBjoern: boolean;
-  /** null = noch nicht von beiden bestätigt */
+  /** null = noch offen (nicht aufgelöst) */
   points: number | null;
 }
 
@@ -389,17 +379,13 @@ export function assembleMatchday(raw: MatchdayRaw, now: Date = new Date()): Matc
     const points =
       t.field === "frage" && !raw.questionValue
         ? null
-        : thesisPoints(t.field, { outcome: t.outcome, confirmedBent: t.confirmedBent, confirmedBjoern: t.confirmedBjoern }, raw.questionValue);
+        : thesisPoints(t.field, { outcome: t.outcome }, raw.questionValue);
     m.theses.push({
       field: t.field,
       pickNo: t.pickNo,
       thesisId: t.thesisId,
       text: t.text,
       outcome: t.outcome,
-      confirmedBent: t.confirmedBent,
-      confirmedBjoern: t.confirmedBjoern,
-      sharedBent: !!t.sharedBent,
-      sharedBjoern: !!t.sharedBjoern,
       points,
     });
     if (points === null) m.openTheses++;

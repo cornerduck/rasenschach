@@ -113,6 +113,6 @@ export const SPECIAL_RULES: { title: string; text: string }[] = [
   { title: "Geteilter Platz", text: "Teilen sich mehrere einen Platz, bekommen alle dessen Punkte. Danach geht es mit dem übernächsten Platz weiter (1, 1, 3)." },
   { title: "Ligaweite Boni", text: "Verglichen wird mit allen Bundesligaspielern des Spieltags, nur bei einem Wert über 0." },
   { title: "Ohne Einsatz", text: "Wer nicht eingesetzt wurde (0 Minuten), bringt 0 Punkte. Fehlende Minuten gelten als eingesetzt." },
-  { title: "Thesen werten", text: "Eine These zählt erst, wenn ein Ergebnis feststeht und beide bestätigt haben." },
+  { title: "Thesen werten", text: "Bent löst jede gesetzte These auf (eingetroffen oder nicht). Seine Auflösung gilt sofort." },
   { title: "Keine Obergrenze", text: "Pro Spieler gibt es keine Höchstpunktzahl. Spieltagspunkte = Thesen + Spieler, alles zählt aufs Gesamtkonto." },
 ];

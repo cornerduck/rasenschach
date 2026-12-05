@@ -5,8 +5,8 @@ describe("Checkliste Werte eintragen", () => {
   const items = evaluationProgress({
     players: [{ missing: [] }, { missing: ["saves"] }, {}],
     theses: [
-      { outcome: true, confirmedBent: true, confirmedBjoern: false },
-      { outcome: null, confirmedBent: false, confirmedBjoern: false },
+      { outcome: true },
+      { outcome: null },
     ],
     leagueKeys: ["goals", "scorer_points", "sprints"],
     missingLeague: ["sprints"],
@@ -17,7 +17,7 @@ describe("Checkliste Werte eintragen", () => {
   it("zählt erfasste Spieler, aufgelöste Thesen, ligaweite Werte", () => {
     expect([get("spieler").done, get("spieler").total]).toEqual([2, 3]);
     expect([get("thesen").done, get("thesen").total]).toEqual([1, 2]);
-    expect([get("bestaetigt").done]).toEqual([0]);
+    expect(items.some((i) => i.key === "bestaetigt")).toBe(false);
     expect([get("ligaweit").done, get("ligaweit").total]).toEqual([2, 3]);
     expect(get("spiele").note).toBe("Nachholspiele abwarten");
     expect(progressText(get("spieler"))).toBe("2 von 3 Spielern erfasst");

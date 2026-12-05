@@ -46,11 +46,11 @@ describe("Thesenfelder", () => {
     expect(() => thesisPoints("frage", confirmed(true), null)).toThrow();
   });
 
-  it("zählt erst, wenn beide bestätigt haben", () => {
-    expect(thesisPoints("plus_minus_3", { outcome: true, confirmedBent: true, confirmedBjoern: false }, null)).toBeNull();
-    expect(thesisPoints("plus_minus_3", { outcome: true, confirmedBent: false, confirmedBjoern: true }, null)).toBeNull();
-    expect(thesisPoints("plus_minus_3", { outcome: null, confirmedBent: true, confirmedBjoern: true }, null)).toBeNull();
+  it("zählt sofort nach Bents Auflösung, offen zählt nicht", () => {
+    expect(thesisPoints("plus_minus_3", { outcome: true }, null)).toBe(3);
+    expect(thesisPoints("plus_minus_3", { outcome: null }, null)).toBeNull();
     expect(isThesisScored(confirmed(false))).toBe(true);
+    expect(isThesisScored({ outcome: null })).toBe(false);
   });
 });
 
@@ -290,7 +290,7 @@ describe("Spieltag gesamt", () => {
         { field: "minus_plus_3", resolution: confirmed(false) }, // +3
         { field: "plus_1", resolution: confirmed(true) }, // +1
         { field: "minus_1", resolution: confirmed(true) }, // −1
-        { field: "frage", resolution: { outcome: false, confirmedBent: true, confirmedBjoern: false } }, // offen
+        { field: "frage", resolution: { outcome: null } }, // offen
       ],
       players: [
         { piece: "koenig", stats: { goals: 2 } }, // 3

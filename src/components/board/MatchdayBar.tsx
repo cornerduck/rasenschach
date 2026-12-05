@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Countdown } from "@/components/Countdown";
 import { FullscreenToggle } from "@/components/FullscreenToggle";
 import { formatKickoff } from "@/lib/matchday/load";
@@ -11,7 +12,24 @@ import { TurnChip } from "./TurnScope";
  * Schmale Kopfzeile der Spieltagsseite (höchstens 56 px): Spieltag, Phase mit Fortschritt,
  * Stand Bent : Björn, wer am Zug ist, Deadline.
  */
-export function MatchdayBar({ number, phase, r, deadline, now, retro }: { number: number; phase: Phase; r: MatchdayResult; deadline: string | null; now: number; retro: boolean }) {
+export function MatchdayBar({
+  number,
+  phase,
+  r,
+  deadline,
+  now,
+  retro,
+  tools,
+}: {
+  number: number;
+  phase: Phase;
+  r: MatchdayResult;
+  deadline: string | null;
+  now: number;
+  retro: boolean;
+  /** nur für Bent, z. B. „Ligaweit eintragen“ */
+  tools?: ReactNode;
+}) {
   const started = phase === "laeuft" || phase === "auswertung" || phase === "abgeschlossen";
   const closed = phase === "abgeschlossen";
   const current = phaseIndex(phase);
@@ -34,6 +52,7 @@ export function MatchdayBar({ number, phase, r, deadline, now, retro }: { number
       </span>
       <TurnChip />
       <span className="md-bar-end">
+        {tools}
         {retro && <RetroButton />}
         {deadline && !started && (
           <span className="md-deadline" title={`Erster Anstoß ${formatKickoff(deadline)}`}>

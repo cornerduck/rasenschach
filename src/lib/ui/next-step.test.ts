@@ -8,8 +8,8 @@ const r = (o: Partial<MatchdayResult>): MatchdayResult => ({
   missingLeagueStats: [], unassignedScorers: 0, turn: null, turnPicks: 0, played: false,
   progress: { prep: 0, thesisPicks: 0, playerPicks: 0, theses: 0 }, ...o,
 });
-const th = (outcome: boolean | null, cb: boolean, cj: boolean): ThesisResult => ({
-  field: "plus_1", pickNo: 1, thesisId: 1, text: "", outcome, confirmedBent: cb, confirmedBjoern: cj, sharedBent: false, sharedBjoern: false, points: null,
+const th = (outcome: boolean | null): ThesisResult => ({
+  field: "plus_1", pickNo: 1, thesisId: 1, text: "", outcome, points: null,
 });
 const pl = (missing: PlayerResult["missing"] = []): PlayerResult => ({ piece: "koenig", pickNo: 1, playerId: 1, stats: {}, ranks: {}, score: { points: 0, lines: [] }, missing });
 
@@ -66,20 +66,19 @@ describe("Nächster Schritt: Drafts", () => {
 
 describe("Nächster Schritt: Auswertung", () => {
   it("Werte oder Thesen offen: Bent trägt ein", () => {
-    const x = r({ status: "auswertung", bent: m([th(null, false, false)], [pl(["goals"])]), missingLeagueStats: ["sprints"] });
+    const x = r({ status: "auswertung", bent: m([th(null)], [pl(["goals"])]), missingLeagueStats: ["sprints"] });
     const s = nextStep(x, BENT);
     expect(s.action).toMatchObject({ label: "Werte eintragen", path: "werte", primary: true });
     expect(s.detail).toBe("1 These offen · 1 Spieler ohne Werte · Ligaweit 1 Wert fehlt");
     expect(nextStep(x, BJOERN).action).toMatchObject({ label: "Bent trägt Werte ein", primary: false });
   });
-  it("Björn muss bestätigen", () => {
-    const x = r({ status: "auswertung", bent: m([th(true, true, false)], [pl()]) });
-    expect(nextStep(x, BENT).action).toMatchObject({ label: "Björn muss bestätigen", primary: false });
-    expect(nextStep(x, BJOERN).action).toMatchObject({ label: "Thesen bestätigen", path: "", primary: true });
-    expect(nextStep(x, { ...BENT, singleDevice: true }).action).toMatchObject({ label: "Für Björn bestätigen", primary: true });
+  it("Bents Auflösung gilt sofort: keine Bestätigung durch Björn", () => {
+    const x = r({ status: "auswertung", bent: m([th(true)], [pl()]) });
+    expect(nextStep(x, BENT).action).toMatchObject({ label: "Spieltag abschließen", primary: true });
+    expect(nextStep(x, BJOERN).action).toMatchObject({ label: "Bent schließt ab", primary: false });
   });
   it("alles fertig: Bent schließt ab", () => {
-    const x = r({ status: "auswertung", bent: m([th(false, true, true)], [pl()]) });
+    const x = r({ status: "auswertung", bent: m([th(false)], [pl()]) });
     expect(label(x, BENT)).toBe("Spieltag abschließen");
     expect(label(x, BJOERN)).toBe("Bent schließt ab");
   });

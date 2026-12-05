@@ -10,10 +10,6 @@ const thesis = (thesisId: number, pickNo: number, points: number | null, field: 
   thesisId,
   text: `These ${thesisId}`,
   outcome: points === null ? null : points > 0,
-  confirmedBent: true,
-  confirmedBjoern: true,
-  sharedBent: false,
-  sharedBjoern: false,
   points,
 });
 const result = (bent: { total: number; players: PlayerResult[]; theses: ThesisResult[] }, bjoern: { total: number; players: PlayerResult[]; theses: ThesisResult[] }) =>

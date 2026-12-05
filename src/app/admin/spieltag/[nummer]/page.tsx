@@ -125,7 +125,6 @@ async function Content({ params }: { params: PageProps<"/admin/spieltag/[nummer]
             <ul className="checklist">
               {row(ctx.matches.length > 0 && finished === ctx.matches.length, `Spiele beendet: ${finished} von ${ctx.matches.length}`)}
               {row(started && ctx.thesisPickCount > 0 && todo.unresolved === 0, `Thesen aufgelöst: ${ctx.thesisPickCount === 0 ? "noch keine gesetzt" : todo.unresolved === 0 ? "alle" : `${todo.unresolved} offen`}`)}
-              {row(started && todo.unconfirmed.bent + todo.unconfirmed.bjoern === 0, `Bestätigungen offen: Bent ${todo.unconfirmed.bent}, Björn ${todo.unconfirmed.bjoern}`)}
               {row(started && todo.playersMissing === 0 && todo.leagueMissing === 0, `Werte: ${todo.playersMissing} Spieler und ${todo.leagueMissing} ligaweite Werte fehlen`)}
             </ul>
             <div className="admin-actions">

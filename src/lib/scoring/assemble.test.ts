@@ -39,15 +39,13 @@ function raw(overrides: Partial<MatchdayRaw> = {}): MatchdayRaw {
   };
 }
 
-const tp = (manager: "bent" | "bjoern", field: RawThesisPick["field"], outcome: boolean | null, pickNo: number, both = true): RawThesisPick => ({
+const tp = (manager: "bent" | "bjoern", field: RawThesisPick["field"], outcome: boolean | null, pickNo: number): RawThesisPick => ({
   manager,
   field,
   pickNo,
   thesisId: pickNo,
   text: `These ${pickNo}`,
   outcome,
-  confirmedBent: both,
-  confirmedBjoern: both,
 });
 
 describe("Messwerte umwandeln", () => {
@@ -184,7 +182,7 @@ describe("Spieltag zusammensetzen", () => {
       tp("bjoern", "minus_plus_3", false, 2), // +3
       tp("bjoern", "frage", true, 3), // ?-Feld +2
       tp("bent", "minus_1", true, 4), // −1
-      tp("bent", "plus_1", true, 5, false), // offen
+      tp("bent", "plus_1", null, 5), // offen
     ],
     playerPicks: [
       { manager: "bent", piece: "koenig", pickNo: 1, playerId: 1 },

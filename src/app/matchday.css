@@ -76,8 +76,8 @@ html:fullscreen .md-screen { height: 100dvh; padding-top: 6px; }
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr) 320px;
-  gap: 20px;
+  grid-template-columns: clamp(190px, 14vw, 230px) minmax(0, 1fr) clamp(220px, 17vw, 270px);
+  gap: 14px;
 }
 .md-col { min-height: 0; min-width: 0; display: flex; flex-direction: column; }
 .md-center { container-type: size; }
@@ -188,15 +188,16 @@ html:fullscreen .md-screen { height: 100dvh; padding-top: 6px; }
 /* ---------- Brett ---------- */
 .chess-wrap { height: 100%; display: grid; place-items: center; }
 .chess {
-  --gap: 8px;
+  --gap: 7px;
   --pawn-h: 78px;
-  --mid-h: 42px;
-  --pad: 12px;
+  --mid-h: 36px;
+  --pad: 10px;
   --card-h: min(
     calc((100cqh - 2 * var(--pawn-h) - var(--mid-h) - 4 * var(--gap) - 2 * var(--pad)) / 2),
     calc((100cqw - 4 * var(--gap) - 2 * var(--pad)) / 5 * 4 / 3)
   );
-  --card-w: calc(var(--card-h) * 3 / 4);
+  /* breiter als 3:4, wenn Platz ist: das Brett nutzt die Breite, das Bild wird oben ausgerichtet beschnitten */
+  --card-w: min(calc((100cqw - 4 * var(--gap) - 2 * var(--pad)) / 5), calc(var(--card-h) * 0.86));
   display: grid;
   grid-template-rows: var(--card-h) var(--pawn-h) var(--mid-h) var(--pawn-h) var(--card-h);
   gap: var(--gap);
@@ -515,3 +516,124 @@ html:fullscreen .pcard-pts { font-size: 26px; }
   .retro-grid { grid-template-columns: 1fr; }
   .retro-num { font-size: 48px; }
 }
+
+/* ---------- Thesen-Box nach dem Draft: nur die zwei übrigen, dezent ---------- */
+.theses-box.is-leftover { flex: none; background: transparent; }
+.theses-box.is-leftover .side-box-title { font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
+.theses-box.is-leftover .ti { opacity: 0.7; }
+
+/* ---------- Nur Bent: Werte und Thesen direkt auf dem Brett ---------- */
+.pcard-edit { display: block; height: 100%; min-width: 0; border-radius: 12px; cursor: pointer; outline-offset: 2px; }
+.pcard-edit:hover .pcard { box-shadow: 0 0 0 2px var(--own-light); }
+.pcard-edit:focus-visible { outline: 2px solid var(--amber); }
+.pcard-slot { display: block; height: 100%; }
+
+.pawn-resolve { position: relative; height: 100%; min-width: 0; }
+.pawn-resolve.is-pending .pawn { opacity: 0.75; }
+.pr-btns { position: absolute; right: 5px; top: 5px; display: flex; gap: 3px; }
+.pr-btn {
+  width: 22px;
+  height: 20px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgb(10 12 11 / 0.85);
+  color: var(--text-muted);
+  font: 700 12px/1 var(--font-body, inherit);
+  cursor: pointer;
+}
+.pr-btn:hover { color: var(--text); border-color: var(--text-faint); }
+.pr-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+.pr-hit.is-on { background: #2f8f5b; border-color: #2f8f5b; color: #fff; }
+.pr-miss.is-on { background: #8f3a3a; border-color: #8f3a3a; color: #fff; }
+.pr-reset { color: var(--text-faint); }
+.pawn-resolve .pawn-top { padding-right: 50px; }
+.pawn-resolve:has(.pr-reset) .pawn-top { padding-right: 75px; }
+
+.league-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.league-btn:hover { color: var(--text); border-color: var(--text-faint); }
+.league-btn-count { font-weight: 700; color: var(--text); }
+.league-btn.is-open .league-btn-count { color: var(--amber); }
+
+/* Fenster (Werte eines Spielers, ligaweite Werte) */
+.values-dialog {
+  width: min(460px, calc(100vw - 24px));
+  max-height: calc(100dvh - 40px);
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.7);
+}
+.values-dialog::backdrop { background: rgb(0 0 0 / 0.55); }
+.league-dialog { width: min(820px, calc(100vw - 24px)); }
+.league-dialog .values-league { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 4px; }
+.league-dialog .league-editor { padding: 12px 14px; }
+.league-dialog .league-row select { flex: 0 1 230px; min-width: 0; }
+.league-dialog .league-row .league-value { flex: 0 0 90px; }
+.psearch-free .link-btn { font-size: 12.5px; line-height: 1.3; text-align: left; }
+.vd-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.vd-title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 20px; }
+.vd-sub { font-size: 12.5px; }
+.vd-pts { font-family: var(--font-display); font-weight: 800; font-size: 22px; white-space: nowrap; }
+.vd-close { font-size: 22px; line-height: 1; }
+.vd-fields { display: grid; gap: 12px; }
+.vd-field { display: grid; gap: 4px; }
+.vd-field .input { width: 100%; }
+.vd-field.is-missing .input { border-color: var(--danger, #c0504d); }
+.vd-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.vd-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.vd-keys { margin-right: auto; font-size: 11.5px; }
+
+/* Spielersuche „Anderer Spieler“ */
+.psearch { position: relative; min-width: 180px; flex: 1; }
+.psearch .input { width: 100%; }
+.psearch-list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  width: max(100%, 340px);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-raised, #1b201d);
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.7);
+}
+.psearch-item {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto 32px;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.psearch-item.is-active { background: color-mix(in srgb, var(--amber) 18%, transparent); }
+.psearch-photo { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; background: var(--surface-sunken); display: grid; place-items: center; font-weight: 700; color: var(--text-faint); }
+.psearch-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.psearch-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.psearch-club { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+.psearch-pos { color: var(--text-faint); font-size: 11.5px; text-align: right; }
+.psearch-empty { padding: 6px 8px; color: var(--text-faint); font-size: 12.5px; }
+.psearch-free { padding: 6px 8px 4px; border-top: 1px solid var(--line); margin-top: 4px; font-size: 12px; }
+.league-chip { display: inline-flex; align-items: center; gap: 8px; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--surface-sunken); font-size: 13px; font-weight: 600; }
+.league-free { display: inline-flex; align-items: center; gap: 6px; flex: 1; }
+@media (max-width: 900px) { .mid-hint { display: none; } }

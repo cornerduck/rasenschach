@@ -3287,3 +3287,5 @@ html:fullscreen .show-thesis-list li { font-size: 18px; }
 .tile-link:hover { border-color: var(--line); }
 .standing,
 .current-card { border-color: transparent; }
+.admin-md.is-prestart { opacity: 0.55; }
+.admin-md.is-prestart .admin-md-st { font-size: 10.5px; line-height: 1.2; }

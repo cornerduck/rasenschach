@@ -12,7 +12,7 @@ export interface ManagerMatchdayScore {
   thesisPoints: number;
   playerPoints: number;
   total: number;
-  /** Thesen, die noch nicht von beiden bestätigt sind */
+  /** Thesen, die noch nicht aufgelöst sind */
   openTheses: number;
   playerScores: Score[];
 }

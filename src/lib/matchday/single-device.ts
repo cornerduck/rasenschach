@@ -28,8 +28,3 @@ export function draftActor(v: Viewer, turn: Manager | null): Manager | null {
   if (v.singleDevice && v.isAdmin) return turn;
   return v.mySlot;
 }
-
-/** Für wen darf der Nutzer eine These bestätigen? (aus denen, die noch fehlen) */
-export function confirmableFor(v: Viewer, waiting: Manager[]): Manager[] {
-  return waiting.filter((m) => actingSlot(v, m).ok);
-}

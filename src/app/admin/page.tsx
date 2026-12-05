@@ -66,6 +66,7 @@ async function Overview() {
   const open = results.filter((r) => r.played && (r.status === "laeuft" || r.status === "auswertung"));
   const upcoming = results.find((r) => ["vorbereitung", "thesen_draft", "spieler_draft"].includes(r.status));
   const focus = [...open, ...(upcoming ? [upcoming] : [])];
+  const firstPlayed = results.find((r) => r.played)?.number ?? null;
 
   return (
     <>
@@ -99,12 +100,22 @@ async function Overview() {
       <section className="panel">
         <h2 className="panel-title">Alle Spieltage</h2>
         <div className="admin-md-grid">
-          {results.map((r) => (
-            <Link key={r.number} href={`/admin/spieltag/${r.number}`} className={`admin-md md-${r.status}${r.played ? " is-played" : ""}`} title={STATUS[r.status]}>
-              <span className="admin-md-nr">{String(r.number).padStart(2, "0")}</span>
-              <span className="admin-md-st">{r.status === "abgeschlossen" ? (r.played ? "✓" : "–") : STATUS[r.status]}</span>
-            </Link>
-          ))}
+          {results.map((r) => {
+            // Abgeschlossen ohne Züge vor unserem ersten Spieltag: „vor unserem Start“ (keine Punkte, zählt nicht)
+            const preStart = r.status === "abgeschlossen" && !r.played && firstPlayed !== null && r.number < firstPlayed;
+            const label = r.status === "abgeschlossen" ? (r.played ? "✓" : preStart ? "vor unserem Start" : "–") : STATUS[r.status];
+            return (
+              <Link
+                key={r.number}
+                href={`/admin/spieltag/${r.number}`}
+                className={`admin-md md-${r.status}${r.played ? " is-played" : ""}${preStart ? " is-prestart" : ""}`}
+                title={preStart ? "Abgeschlossen, vor unserem Start (ohne Punkte)" : STATUS[r.status]}
+              >
+                <span className="admin-md-nr">{String(r.number).padStart(2, "0")}</span>
+                <span className="admin-md-st">{label}</span>
+              </Link>
+            );
+          })}
         </div>
       </section>
     </>

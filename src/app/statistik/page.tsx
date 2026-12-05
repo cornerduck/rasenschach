@@ -186,7 +186,7 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/statistik">["
         <section className="panel stats-panel">
           <h2 className="panel-title">Thesen-Trefferquote</h2>
           <span className="stat-input-hint">
-            Richtig gelegen: auf +/−3, +1 und ?-Feld mit Plus-Wert eingetroffen, auf −/+3, −1 und ?-Feld −3 nicht eingetroffen. Nur von beiden bestätigte Thesen.
+            Richtig gelegen: auf +/−3, +1 und ?-Feld mit Plus-Wert eingetroffen, auf −/+3, −1 und ?-Feld −3 nicht eingetroffen. Gezählt werden alle aufgelösten Thesen.
           </span>
           <div className="stats-table-wrap">
             <table className="stats-table">

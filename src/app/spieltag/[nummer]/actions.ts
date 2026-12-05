@@ -1,6 +1,12 @@
 "use server";
 
+import type { ClubLogoData } from "@/components/ClubLogo";
+import { ownPhotoUrl } from "@/lib/photos/files";
+import { normalizeName } from "@/lib/roster/names";
+import { searchPlayers } from "@/lib/roster/search";
 import { leagueTopN, rankEntries } from "@/lib/scoring/league";
+import { getMe } from "@/lib/session";
+import { clubLogo } from "@/lib/ui/club";
 import { createClient } from "@/lib/supabase/server";
 import { EDITABLE_STATS } from "@/lib/ui/evaluation";
 import type { KnightCategory, QuestionValue } from "@/lib/scoring/types";
@@ -99,14 +105,9 @@ const scoringRpc = async (fn: string, args: Record<string, unknown>) => {
   return !res.ok && new RegExp(fn).test(res.error) ? ({ ok: false, error: SCORING_HINT } as const) : res;
 };
 
-/** These auflösen (setzt automatisch die eigene Bestätigung). null = Ergebnis zurücknehmen */
-export async function setThesisOutcome(thesisId: number, outcome: boolean | null, as?: "bent" | "bjoern"): Promise<ActionResult> {
-  return rpc("set_thesis_outcome", { p_thesis_id: thesisId, p_outcome: outcome, ...(as ? { p_as: as } : {}) });
-}
-
-/** Ergebnis einer These bestätigen */
-export async function confirmThesis(thesisId: number, as?: "bent" | "bjoern"): Promise<ActionResult> {
-  return rpc("confirm_thesis", { p_thesis_id: thesisId, ...(as ? { p_as: as } : {}) });
+/** Nur Bent: These auflösen, gilt sofort als final. null = zurück auf offen */
+export async function setThesisOutcome(thesisId: number, outcome: boolean | null): Promise<ActionResult> {
+  return rpc("set_thesis_outcome", { p_thesis_id: thesisId, p_outcome: outcome });
 }
 
 /** Admin: Ein-Gerät-Modus für einen Spieltag ein- oder ausschalten */
@@ -152,7 +153,7 @@ export async function setLeagueEntries(
   });
 }
 
-/** Admin: Spieltag freigeben (nur wenn alle Spiele gespielt und alle Thesen bestätigt sind) */
+/** Admin: Spieltag freigeben (nur wenn alle Spiele gespielt und alle Thesen aufgelöst sind) */
 export async function closeMatchday(matchdayId: number): Promise<ActionResult> {
   return scoringRpc("close_matchday", { p_matchday_id: matchdayId });
 }
@@ -160,4 +161,56 @@ export async function closeMatchday(matchdayId: number): Promise<ActionResult> {
 /** Admin: abgeschlossenen Spieltag wieder öffnen (für Korrekturen) */
 export async function reopenMatchday(matchdayId: number): Promise<ActionResult> {
   return scoringRpc("reopen_matchday", { p_matchday_id: matchdayId });
+}
+
+/**
+ * Admin: alle Werte eines Spielers auf einmal speichern (Fenster auf dem Spielfeld).
+ * Nur geänderte Werte schicken; null = Handeingabe löschen (dann gilt der automatische Wert).
+ */
+export async function savePlayerValues(
+  matchdayId: number,
+  playerId: number,
+  changes: { key: string; value: number | null }[],
+  weekly?: "keins" | "team" | "spieler",
+): Promise<ActionResult> {
+  for (const c of changes) {
+    const res = await setStatValue(matchdayId, playerId, c.key, c.value);
+    if (!res.ok) return res;
+  }
+  return weekly ? setWeekly(matchdayId, playerId, weekly) : { ok: true };
+}
+
+export interface PlayerHit {
+  id: number;
+  name: string;
+  photoUrl: string | null;
+  position: string;
+  club: ClubLogoData & { name: string };
+}
+
+/** Admin: Spieler der aktuellen Saison suchen (für „Anderer Spieler“ bei ligaweiten Werten) */
+export async function findPlayers(seasonId: number, query: string): Promise<PlayerHit[]> {
+  const me = await getMe();
+  if (!me?.isAdmin) return [];
+  if (normalizeName(query).replace(/\s/g, "").length < 2) return [];
+  const db = await createClient();
+  type Row = {
+    player_id: number;
+    position: string;
+    players: { full_name: string; short_name: string; photo_url: string | null };
+    clubs: { code: string; short_name: string; color_primary: string; color_secondary: string; logo_url: string | null };
+  };
+  const { data } = await db
+    .from("squad_memberships")
+    .select("player_id, position, players(full_name, short_name, photo_url), clubs(code, short_name, color_primary, color_secondary, logo_url)")
+    .eq("season_id", seasonId)
+    .limit(3000);
+  const rows = ((data ?? []) as unknown as Row[]).map((r) => ({ id: r.player_id, name: r.players.full_name, shortName: r.players.short_name, r }));
+  return searchPlayers(rows, query).map(({ id, name, r }) => ({
+    id,
+    name,
+    photoUrl: ownPhotoUrl(r.players.photo_url),
+    position: r.position,
+    club: { ...clubLogo(r.clubs), name: r.clubs.short_name },
+  }));
 }

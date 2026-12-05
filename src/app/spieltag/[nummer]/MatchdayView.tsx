@@ -1,6 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { notFound } from "next/navigation";
-import { ChessBoard } from "@/components/board/ChessBoard";
 import { InfoTabs } from "@/components/board/InfoTabs";
 import { MatchdayBar } from "@/components/board/MatchdayBar";
 import { MatchdayGrid } from "@/components/board/MatchdayGrid";
@@ -13,6 +12,7 @@ import { contextPhase } from "@/components/MatchdayHeader";
 import { MatchdayLive } from "@/components/MatchdayLive";
 import { loadEvaluation } from "@/lib/matchday/evaluation";
 import { loadMatchday, type MatchdayContext } from "@/lib/matchday/load";
+import { loadValueEditor } from "@/lib/matchday/value-editor";
 import { retroSummary } from "@/lib/matchday/retro";
 import { ownPhotoUrl } from "@/lib/photos/files";
 import { snakeTurn, type Manager, type MatchdayResult } from "@/lib/scoring/assemble";
@@ -27,6 +27,7 @@ import { PIECE_NAME, type Position } from "@/lib/ui/pieces";
 import { DraftIntro } from "./DraftIntro";
 import { FieldView } from "./FieldView";
 import { ShowPrep } from "./ShowPrep";
+import { LeagueButton } from "./spielfeld/LeagueDialog";
 import { PlayerDraftBoard, type DraftClub, type DraftPlayer, type PlayerPick } from "./spieler-draft/PlayerDraftBoard";
 import { DraftBoard, type DraftPick } from "./thesen-draft/DraftBoard";
 
@@ -80,6 +81,13 @@ export async function MatchdayView({ number }: { number: number }) {
   );
   const items = thesisItems(ctx, r, md.questionValue, thesisLabel);
   const pawns = pawnRows(r, ev.theses, md.questionValue);
+
+  // Nur für Bent nach dem Anstoß: Werte und Thesen direkt auf dem Spielfeld
+  const started = phase === "laeuft" || phase === "auswertung" || closed;
+  const editor = isAdmin && started ? await loadValueEditor(db, ctx, ev) : null;
+  const tools = editor ? (
+    <LeagueButton matchdayId={md.id} seasonId={ctx.season.id} sections={editor.league} options={editor.options} locked={closed} />
+  ) : undefined;
 
   let turn: Manager | null = null;
   let content: React.ReactNode;
@@ -153,14 +161,14 @@ export async function MatchdayView({ number }: { number: number }) {
       />
     );
   } else {
-    content = <FieldView ctx={ctx} ev={ev} me={me} left={left} items={items} pawns={pawns} />;
+    content = <FieldView ctx={ctx} ev={ev} left={left} items={items} pawns={pawns} editor={editor} />;
   }
 
   return (
     <>
       <MatchdayLive matchdayId={md.id} boardHandlesPicks={thesisDraft || playerDraft} />
       <TurnScope initial={turn}>
-        <MatchdayBar number={number} phase={phase} r={r} deadline={ctx.deadline} now={ctx.now} retro={closed} />
+        <MatchdayBar number={number} phase={phase} r={r} deadline={ctx.deadline} now={ctx.now} retro={closed} tools={tools} />
         {content}
         {closed && <RetroOverlay view={retroView(md.id, r, ev)} />}
       </TurnScope>

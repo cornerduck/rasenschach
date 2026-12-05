@@ -4,6 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { formatNumber, parseNumber } from "@/lib/ui/evaluation";
 import { setLeagueEntries, setStatValue, setThesisOutcome, setWeekly, type ActionResult } from "@/app/spieltag/[nummer]/actions";
+import { PlayerSearch } from "@/components/PlayerSearch";
+import type { LeagueOption, LeagueSection, ValueModel } from "@/lib/matchday/value-editor";
+
+export type { ValueModel };
 
 function useAction() {
   const router = useRouter();
@@ -30,7 +34,7 @@ const ErrorText = ({ error }: { error: string | null }) =>
 
 // ---------------------------------------------------------------------------
 
-/** These auflösen: Eingetroffen / Nicht eingetroffen (zählt als Bents Bestätigung) */
+/** These auflösen: Eingetroffen / Nicht eingetroffen (gilt sofort als final) */
 export function ThesisResolver({ thesisId, outcome, locked }: { thesisId: number; outcome: boolean | null; locked: boolean }) {
   const { pending, error, run } = useAction();
   const btn = (value: boolean, label: string) => (
@@ -55,19 +59,6 @@ export function ThesisResolver({ thesisId, outcome, locked }: { thesisId: number
 
 // ---------------------------------------------------------------------------
 
-export interface ValueModel {
-  key: string;
-  label: string;
-  unit?: string;
-  decimal?: boolean;
-  hint?: string;
-  /** automatischer Wert und seine Herkunft */
-  auto: number | null;
-  autoSource: string | null;
-  manual: number | null;
-  /** Pflichtwert: fehlt er, wird er rot markiert */
-  required?: boolean;
-}
 
 /** Ein Wert: automatisch (falls vorhanden) plus Eingabefeld zum Überschreiben. Speichert beim Verlassen des Feldes. */
 export function StatInput({ matchdayId, playerId, v, locked }: { matchdayId: number; playerId: number; v: ValueModel; locked: boolean }) {
@@ -165,48 +156,43 @@ export function WeeklySelect({ matchdayId, playerId, value, locked }: { matchday
 
 // ---------------------------------------------------------------------------
 
-export interface LeagueOption {
-  playerId: number;
-  label: string;
-}
-export interface LeagueEntryModel {
+type Row = {
+  /** gesetzter Spieler von uns, gesuchter Spieler, freier Name oder noch leer */
+  kind: "ours" | "found" | "free" | "search";
   playerId: number | null;
   name: string;
-  value: number | null;
-  rank: number;
-}
+  value: string;
+};
 
 /**
  * Ligaweite Bestwerte eintragen (z. B. die drei besten Laufleistungen).
  * Das Tool berechnet daraus die Plätze: geteilter Platz für alle, danach der übernächste.
+ * „Anderer Spieler“ sucht in der Spielerdatenbank; freier Name nur als Notfall.
  */
 export function LeagueEditor({
   matchdayId,
-  statKey,
-  title,
-  unit,
-  topN,
+  seasonId,
+  section,
   options,
-  entries,
   locked,
-  note,
 }: {
   matchdayId: number;
-  statKey: string;
-  title: string;
-  unit: string;
-  topN: number;
+  seasonId: number;
+  section: LeagueSection;
   options: LeagueOption[];
-  entries: LeagueEntryModel[];
   locked: boolean;
-  note?: string;
 }) {
+  const { key: statKey, title, unit, topN, entries, note } = section;
   const { pending, error, setError, run } = useAction();
-  type Row = { playerId: string; name: string; value: string };
   const fromProps = (): Row[] =>
     entries.length
-      ? entries.map((e) => ({ playerId: e.playerId === null ? "anderer" : String(e.playerId), name: e.name, value: e.value === null ? "" : formatNumber(e.value) }))
-      : [{ playerId: "anderer", name: "", value: "" }];
+      ? entries.map((e) => ({
+          kind: e.playerId === null ? "free" : options.some((o) => o.playerId === e.playerId) ? "ours" : "found",
+          playerId: e.playerId,
+          name: e.name,
+          value: e.value === null ? "" : formatNumber(e.value),
+        }))
+      : [{ kind: "search", playerId: null, name: "", value: "" }];
   const [rows, setRows] = useState<Row[]>(fromProps);
   const [dirty, setDirty] = useState(false);
   const key = JSON.stringify(entries);
@@ -222,20 +208,21 @@ export function LeagueEditor({
   };
 
   const save = () => {
-    const list = rows.filter((r) => r.value.trim() !== "" || r.name.trim() !== "" || r.playerId !== "anderer");
+    const list = rows.filter((r) => r.value.trim() !== "" || r.playerId !== null || r.name.trim() !== "");
     const parsed: { playerId: number | null; name: string; value: number }[] = [];
     for (const r of list) {
+      if (r.kind === "search" && r.playerId === null) return setError("Bitte bei jedem Eintrag einen Spieler auswählen");
       const v = parseNumber(r.value);
       if (v === null || Number.isNaN(v)) return setError("Bitte bei jedem Eintrag einen Wert eintragen, z. B. 12,4");
-      const pid = r.playerId === "anderer" ? null : Number(r.playerId);
-      parsed.push({ playerId: pid, name: pid === null ? r.name : options.find((o) => o.playerId === pid)?.label.split(" (")[0] ?? "", value: v });
+      const name = r.kind === "ours" ? (options.find((o) => o.playerId === r.playerId)?.label.split(" (")[0] ?? r.name) : r.name;
+      parsed.push({ playerId: r.playerId, name, value: v });
     }
     run(() => setLeagueEntries(matchdayId, statKey, parsed), () => setDirty(false));
   };
 
   const rankOf = (i: number) => {
     const row = rows[i];
-    const saved = entries.find((e) => (e.playerId === null ? row.playerId === "anderer" && e.name === row.name : String(e.playerId) === row.playerId));
+    const saved = entries.find((e) => (e.playerId === null ? row.playerId === null && e.name === row.name : e.playerId === row.playerId));
     return !dirty && saved ? saved.rank : null;
   };
 
@@ -243,13 +230,25 @@ export function LeagueEditor({
     <div className="league-editor">
       <div className="league-head">
         <span className="league-title">{title}</span>
-        <span className={`src-badge src-${entries.length ? "manual" : "missing"}`}>{entries.length ? "eingetragen" : "fehlt"}</span>
+        <span className={`src-badge src-${entries.length ? "manual" : section.missing ? "missing" : "auto"}`}>
+          {entries.length ? "eingetragen" : section.missing ? "fehlt" : "auto"}
+        </span>
       </div>
       {note && <span className="stat-input-hint">{note}</span>}
       {rows.map((r, i) => (
         <div key={i} className="league-row">
           <span className="league-rank">{rankOf(i) ? `${rankOf(i)}.` : "–"}</span>
-          <select className="input input-small" value={r.playerId} disabled={locked} onChange={(e) => update(i, { playerId: e.target.value })} aria-label="Spieler">
+          <select
+            className="input input-small"
+            value={r.kind === "ours" ? String(r.playerId) : "anderer"}
+            disabled={locked}
+            onChange={(e) =>
+              e.target.value === "anderer"
+                ? update(i, { kind: "search", playerId: null, name: "" })
+                : update(i, { kind: "ours", playerId: Number(e.target.value), name: "" })
+            }
+            aria-label="Spieler"
+          >
             <option value="anderer">Anderer Spieler …</option>
             {options.map((o) => (
               <option key={o.playerId} value={o.playerId}>
@@ -257,8 +256,35 @@ export function LeagueEditor({
               </option>
             ))}
           </select>
-          {r.playerId === "anderer" && (
-            <input className="input input-small" placeholder="Name" value={r.name} disabled={locked} onChange={(e) => update(i, { name: e.target.value })} aria-label="Name" />
+          {r.kind === "search" && (
+            <PlayerSearch
+              seasonId={seasonId}
+              disabled={locked}
+              autoFocus={dirty}
+              onPick={(p) => update(i, { kind: "found", playerId: p.id, name: p.name })}
+              onFreeName={(name) => update(i, { kind: "free", playerId: null, name })}
+            />
+          )}
+          {r.kind === "found" && (
+            <span className="league-chip" title="aus der Spielerdatenbank">
+              {r.name}
+              {!locked && (
+                <button type="button" className="link-btn" aria-label="Anderen Spieler wählen" onClick={() => update(i, { kind: "search", playerId: null, name: "" })}>
+                  ändern
+                </button>
+              )}
+            </span>
+          )}
+          {r.kind === "free" && (
+            <span className="league-free">
+              <input className="input input-small" placeholder="Name" value={r.name} disabled={locked} onChange={(e) => update(i, { name: e.target.value })} aria-label="Freier Name" />
+              <span className="src-badge src-missing" title="Nicht in der Spielerdatenbank. Besser über die Suche zuordnen.">frei</span>
+              {!locked && (
+                <button type="button" className="link-btn" onClick={() => update(i, { kind: "search", playerId: null, name: "" })}>
+                  suchen
+                </button>
+              )}
+            </span>
           )}
           <input
             className="input input-small league-value"
@@ -267,6 +293,12 @@ export function LeagueEditor({
             value={r.value}
             disabled={locked}
             onChange={(e) => update(i, { value: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && dirty && !pending) {
+                e.preventDefault();
+                save();
+              }
+            }}
             aria-label={`Wert${unit ? ` in ${unit}` : ""}`}
           />
           {!locked && (
@@ -279,7 +311,7 @@ export function LeagueEditor({
       {!locked && (
         <div className="league-actions">
           {rows.length < topN + 3 && (
-            <button type="button" className="btn btn-small btn-ghost" onClick={() => { setDirty(true); setRows((rs) => [...rs, { playerId: "anderer", name: "", value: "" }]); }}>
+            <button type="button" className="btn btn-small btn-ghost" onClick={() => { setDirty(true); setRows((rs) => [...rs, { kind: "search", playerId: null, name: "", value: "" }]); }}>
               + Eintrag
             </button>
           )}
