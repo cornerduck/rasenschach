@@ -4,6 +4,9 @@ import type { KnightCategory, Piece } from "@/lib/scoring/types";
 /** Reihenfolge der Figuren auf dem Spielfeld (wie im Entwurf) */
 export const PIECE_ORDER: Piece[] = ["turm", "laeufer", "springer", "dame", "koenig"];
 
+/** Figur in normaler Schreibweise: „Turm“, „Läufer“ … */
+export const PIECE_NAME: Record<Piece, string> = { turm: "Turm", laeufer: "Läufer", springer: "Springer", dame: "Dame", koenig: "König" };
+
 export const PIECE_LABEL: Record<Piece, string> = {
   turm: "TURM",
   laeufer: "LÄUFER",

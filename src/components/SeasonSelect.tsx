@@ -11,7 +11,7 @@ export function SeasonSelect({ seasons, current }: { seasons: { year: number; na
         className="select"
         style={{ padding: "10px 12px" }}
         value={current}
-        onChange={(e) => router.push(`/?saison=${e.target.value}`)}
+        onChange={(e) => router.push(`/saison?saison=${e.target.value}`)}
       >
         {seasons.map((s) => (
           <option key={s.year} value={s.year}>

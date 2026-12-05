@@ -1,27 +1,22 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { archiveEntry } from "@/lib/archive/entry";
 import { getSeasonStandings } from "@/lib/scoring/repository";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Archiv · Rasenschach" };
+const NAME = { bent: "Bent", bjoern: "Björn" } as const;
 
-export default function ArchivePage() {
+/** Archiv unter der Saison: abgeschlossene Saisons mit Endstand, Sieger und Spieltagssiegen */
+export async function ArchiveSection() {
   return (
-    <main className="page">
-      <div>
-        <h1 className="page-title">Archiv</h1>
-        <span className="muted">Abgeschlossene Saisons mit Endstand.</span>
-      </div>
-      <Suspense fallback={<div className="skeleton" style={{ minHeight: 240 }} />}>
+    <section id="archiv" className="archive-section" aria-label="Archiv">
+      <h2 className="section-title">Archiv</h2>
+      <Suspense fallback={<div className="skeleton" style={{ minHeight: 120 }} />}>
         <Archive />
       </Suspense>
-    </main>
+    </section>
   );
 }
-
-const NAME = { bent: "Bent", bjoern: "Björn" } as const;
 
 async function Archive() {
   const db = await createClient();
@@ -35,7 +30,7 @@ async function Archive() {
       <section className="panel archive-empty">
         <p>Noch keine abgeschlossene Saison. Nach dem 34. Spieltag landet {current?.name ?? "die aktuelle Saison"} hier.</p>
         <Link className="btn btn-secondary" href="/">
-          Zur aktuellen Saison{current ? ` ${current.name}` : ""}
+          Zum aktuellen Spieltag
         </Link>
       </section>
     );
@@ -62,7 +57,7 @@ async function Archive() {
             {e.wins.draws > 0 && ` · Unentschieden ${e.wins.draws}`} · {e.played} Spieltage gespielt
           </span>
           <div className="admin-actions">
-            <Link className="btn btn-secondary" href={`/?saison=${e.startYear}`}>
+            <Link className="btn btn-secondary" href={`/saison?saison=${e.startYear}`}>
               Saisonübersicht
             </Link>
             <Link className="btn btn-secondary" href={`/statistik?saison=${e.startYear}`}>

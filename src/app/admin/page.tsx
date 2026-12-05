@@ -73,7 +73,7 @@ async function Overview() {
         {focus.length === 0 && <p className="muted">Gerade nichts zu tun.</p>}
         {focus.map((r) => {
           const s = nextStep(r, { slot: "bent", isAdmin: true, singleDevice: singleIds.has(r.matchdayId) });
-          const btn = s.action.primary ? "btn btn-bent" : "btn btn-secondary";
+          const btn = s.action.primary ? "btn btn-primary" : "btn btn-secondary";
           return (
             <div key={r.number} className="panel admin-todo-item">
               <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>

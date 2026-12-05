@@ -1,14 +1,20 @@
 "use client";
 
-import { useCallback, useMemo, useState, useTransition, type DragEvent } from "react";
+import { useCallback, useMemo, useState, useTransition, type DragEvent, type ReactNode } from "react";
 import { picksInARow, snakeTurn } from "@/lib/scoring/assemble";
 import { THESIS_FIELD_ORDER } from "@/lib/scoring/theses";
-import type { QuestionValue, ThesisField } from "@/lib/scoring/types";
+import type { KnightCategory, QuestionValue, ThesisField } from "@/lib/scoring/types";
 import { createClient } from "@/lib/supabase/client";
 import { useRealtime } from "@/lib/supabase/realtime";
-import { QUESTION_LABELS, QUESTION_SHORT } from "@/lib/ui/prep-labels";
-import { HandoverOverlay } from "@/components/HandoverOverlay";
-import { draftActor, handoverTo } from "@/lib/matchday/single-device";
+import { BoardMiddle, ChessBoard } from "@/components/board/ChessBoard";
+import { MatchdayGrid } from "@/components/board/MatchdayGrid";
+import { ThesesBox } from "@/components/board/ThesesBox";
+import { fieldLabel, ThesisPawn } from "@/components/board/ThesisPawn";
+import { useReportTurn } from "@/components/board/TurnScope";
+import { PlayerCardEmpty } from "@/components/PlayerCard";
+import { draftActor } from "@/lib/matchday/single-device";
+import { PIECE_ORDER } from "@/lib/ui/pieces";
+import { DraftOrder } from "@/components/board/DraftOrder";
 import { makeThesisPick } from "@/app/spieltag/[nummer]/actions";
 
 type Manager = "bent" | "bjoern";
@@ -28,13 +34,6 @@ export interface DraftPick {
 }
 
 const FIELDS = THESIS_FIELD_ORDER;
-const FIELD_HEAD: Record<ThesisField, { v: string; l: string }> = {
-  plus_minus_3: { v: "+/−3", l: "WAHRSCHEINLICH" },
-  minus_plus_3: { v: "−/+3", l: "UNWAHRSCHEINLICH" },
-  plus_1: { v: "+1", l: "WAHRSCHEINLICH" },
-  minus_1: { v: "−1", l: "UNWAHRSCHEINLICH" },
-  frage: { v: "?", l: "GELOST" },
-};
 const NAME: Record<Manager, string> = { bent: "Bent", bjoern: "Björn" };
 
 export function DraftBoard({
@@ -48,6 +47,8 @@ export function DraftBoard({
   playerDraftStarted,
   isAdmin = false,
   singleDevice = false,
+  knight,
+  left,
 }: {
   matchdayId: number;
   me: Manager | null;
@@ -60,6 +61,9 @@ export function DraftBoard({
   isAdmin?: boolean;
   /** Ein-Gerät-Modus: der Admin zieht für den, der dran ist */
   singleDevice?: boolean;
+  knight: KnightCategory | null;
+  /** linke Spalte (Partien/Tabelle), vom Server */
+  left: ReactNode;
 }) {
   const [picks, setPicks] = useState<DraftPick[]>(initialPicks);
   const [selThesis, setSelThesis] = useState<number | null>(null);
@@ -68,7 +72,6 @@ export function DraftBoard({
   const [pending, startTransition] = useTransition();
   const [dragging, setDragging] = useState<number | null>(null);
   const [dropTarget, setDropTarget] = useState<ThesisField | null>(null);
-  const [handover, setHandover] = useState<Manager | null>(null);
 
   const addPicks = useCallback((list: DraftPick[]) => {
     setPicks((prev) => {
@@ -98,13 +101,13 @@ export function DraftBoard({
   const done = picks.length >= 10;
   const turn: Manager | null = done || locked ? null : snakeTurn(starter, next);
   const inARow = turn ? picksInARow(next) : 0;
+  useReportTurn(turn);
   // Wer zieht an diesem Gerät? Im Ein-Gerät-Modus der, der laut Reihenfolge dran ist
-  const shared = singleDevice && isAdmin;
   const actor = draftActor({ mySlot: me, isAdmin, singleDevice }, turn);
   const myTurn = !!actor && turn === actor && !locked;
   const thesisById = useMemo(() => new Map(theses.map((t) => [t.id, t])), [theses]);
   const usedTheses = new Set(picks.map((p) => p.thesisId));
-  const pool = theses.filter((t) => !usedTheses.has(t.id));
+  const pickByThesis = new Map(picks.map((p) => [p.thesisId, p]));
   const slot = (m: Manager, f: ThesisField) => picks.find((p) => p.manager === m && p.field === f);
 
   const place = () => {
@@ -118,7 +121,6 @@ export function DraftBoard({
       const res = await makeThesisPick(matchdayId, field, thesisId);
       if (res.ok) {
         addPicks([{ pickNo: next, manager: by, field, thesisId }]);
-        if (shared) setHandover(handoverTo(by, next + 1 <= 10 ? snakeTurn(starter, next + 1) : null));
         setSelThesis(null);
         setSelField(null);
       } else setError(res.error);
@@ -126,8 +128,7 @@ export function DraftBoard({
   };
 
   // ?-Feld zeigt direkt den ausgelosten Wert dieses Spieltags
-  const fieldHead = (f: ThesisField) => (f === "frage" ? QUESTION_LABELS[questionValue] : FIELD_HEAD[f].v);
-  const fieldShort = (f: ThesisField) => (f === "frage" ? QUESTION_SHORT[questionValue] : FIELD_HEAD[f].l);
+  const fieldHead = (f: ThesisField) => fieldLabel(f, questionValue);
 
   // Drag-and-drop: These aus dem Pool auf ein freies eigenes Feld ziehen (danach bestätigen)
   const onDragStart = (e: DragEvent, id: number) => {
@@ -160,176 +161,109 @@ export function DraftBoard({
     },
   });
 
-  const row = (m: Manager) => (
-    <div className="draft-row">
-      {FIELDS.map((f) => {
-        const p = slot(m, f);
-        if (p) {
-          const t = thesisById.get(p.thesisId);
-          return (
-            <div key={f} className={`draft-card card-${m}`}>
-              <span className="draft-card-tag">{t?.label}</span>
-              <span className="draft-card-text">{t?.text}</span>
-            </div>
-          );
-        }
-        if (m === actor && myTurn) {
-          const preview = selField === f && selThesis !== null ? thesisById.get(selThesis) : null;
-          return (
-            <button
-              key={f}
-              type="button"
-              className={`draft-empty empty-${m} is-mine ${selField === f ? "is-selected" : ""} ${dragging !== null ? "is-droppable" : ""} ${dropTarget === f ? "is-drop" : ""} ${preview ? "has-preview" : ""}`}
-              aria-label={`Feld ${fieldHead(f)} wählen`}
-              aria-pressed={selField === f}
-              onClick={() => setSelField(selField === f ? null : f)}
-              {...dropProps(f)}
-            >
-              {preview ? (
-                <>
-                  <span className="draft-card-tag">{preview.label}</span>
-                  <span className="draft-card-text">{preview.text}</span>
-                </>
-              ) : (
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-              )}
-            </button>
-          );
-        }
-        return <div key={f} className={`draft-empty empty-${m}`} />;
-      })}
-    </div>
-  );
+  // Bauernreihe: gesetzte Thesen, freie Felder (die des Ziehenden anklickbar, die des Zugs pulsieren)
+  const pawn = (m: Manager, f: ThesisField) => {
+    const p = slot(m, f);
+    if (p) {
+      const t = thesisById.get(p.thesisId);
+      return <ThesisPawn key={f} owner={m} field={fieldHead(f)} text={t?.text} tag={t?.label} />;
+    }
+    if (m === actor && myTurn) {
+      const preview = selField === f && selThesis !== null ? thesisById.get(selThesis) : null;
+      return (
+        <button
+          key={f}
+          type="button"
+          className={`pawn-btn${selField === f ? " is-selected" : ""}${dragging !== null ? " is-droppable" : ""}${dropTarget === f ? " is-drop" : ""}`}
+          aria-label={`Feld ${fieldHead(f)} wählen`}
+          aria-pressed={selField === f}
+          onClick={() => setSelField(selField === f ? null : f)}
+          {...dropProps(f)}
+        >
+          <ThesisPawn owner={m} field={fieldHead(f)} text={preview?.text} tag={preview?.label} empty={!preview} pulse={!preview} />
+        </button>
+      );
+    }
+    return <ThesisPawn key={f} owner={m} field={fieldHead(f)} empty pulse={turn === m} />;
+  };
 
-  const status = done
-    ? "Thesen-Draft fertig"
-    : locked
-      ? "Deadline vorbei, Draft gesperrt"
-      : `${myTurn && !shared ? "Du bist" : `${NAME[turn!]} ist`} am Zug · ${inARow} ${inARow === 1 ? "These" : "Thesen"} setzen`;
-
-  return (
-    <>
-      {handover && <HandoverOverlay to={handover} onContinue={() => setHandover(null)} />}
-      <div className={`draft-status ${turn ? `status-${turn}` : ""} ${shared ? "is-big" : ""}`} role="status" aria-live="polite">
-        {turn && <span className="dot" />}
-        <span style={{ fontWeight: 600 }}>{status}</span>
-      </div>
-
-      <div className="draft-order" aria-label="Reihenfolge">
-        <span className="label-small muted">Reihenfolge</span>
-        {Array.from({ length: 10 }, (_, i) => {
-          const who = snakeTurn(starter, i + 1);
-          const isDone = i < picks.length;
-          const isNow = !!turn && i >= picks.length && i < picks.length + inARow;
-          return (
-            <span key={i} className={`order-box order-${who} ${isDone ? "is-done" : ""} ${isNow ? "is-now" : ""}`} title={`Zug ${i + 1}: ${NAME[who]}`}>
-              {who === "bent" ? "B" : "J"}
-            </span>
-          );
-        })}
-        <span className="muted" style={{ fontSize: 12 }}>
-          Snake-Draft · {NAME[starter]} hat den Münzwurf gewonnen
+  const selected = selThesis !== null ? thesisById.get(selThesis) : null;
+  const middle = (
+    <BoardMiddle>
+      {myTurn && (selThesis !== null || selField !== null) ? (
+        <span className="mid-place">
+          <span className="mid-place-text">
+            {selected && selField ? (
+              <>
+                „{selected.text}“ auf <b>{fieldHead(selField)}</b>
+              </>
+            ) : selected ? (
+              "Jetzt ein freies Feld wählen"
+            ) : (
+              "Jetzt eine These rechts wählen"
+            )}
+          </span>
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => { setSelThesis(null); setSelField(null); }}>
+            Abbrechen
+          </button>
+          <button type="button" className={`btn btn-small btn-${actor}`} disabled={pending || selThesis === null || selField === null} onClick={place}>
+            {pending ? "Setze …" : "Setzen"}
+          </button>
         </span>
-      </div>
-
-      <div className="draft-layout">
-        <div className="draft-main">
-          <div className="draft-scroll">
-            <div className="draft-board">
-              <div className="draft-row">
-                {FIELDS.map((f) => (
-                  <div key={f} className="draft-head">
-                    <span className="draft-head-v">{fieldHead(f)}</span>
-                    <span className="label-small muted">{fieldShort(f)}</span>
-                  </div>
-                ))}
-              </div>
-              {row("bent")}
-              <div className="vs-bar">
-                <div className={`vs-side vs-bent ${turn === "bent" ? "is-turn" : ""}`}>
-                  <span className="vs-state">{turn === "bent" ? "● AM ZUG" : done ? "FERTIG" : "WARTET"}</span>
-                  <span className="vs-name">BENT</span>
-                </div>
-                <div className="vs-mid">VS</div>
-                <div className={`vs-side vs-bjoern ${turn === "bjoern" ? "is-turn" : ""}`}>
-                  <span className="vs-name">BJÖRN</span>
-                  <span className="vs-state">{turn === "bjoern" ? "● AM ZUG" : done ? "FERTIG" : "WARTET"}</span>
-                </div>
-              </div>
-              {row("bjoern")}
-            </div>
-          </div>
-
-          {myTurn && (
-            <div className="place-bar">
-              <span>
-                {selThesis === null && selField === null && "These aus dem Pool auf ein freies Feld ziehen oder antippen."}
-                {selThesis !== null && selField === null && "Jetzt ein freies Feld wählen."}
-                {selThesis === null && selField !== null && "Jetzt eine These im Pool wählen."}
-                {selThesis !== null && selField !== null && (
-                  <>
-                    <strong>„{thesisById.get(selThesis)?.text}“</strong> auf <strong>{fieldHead(selField)}</strong> setzen?
-                  </>
-                )}
-              </span>
-              <span style={{ display: "flex", gap: 8 }}>
-                {(selThesis !== null || selField !== null) && (
-                  <button type="button" className="btn btn-ghost" onClick={() => { setSelThesis(null); setSelField(null); }}>
-                    Abbrechen
-                  </button>
-                )}
-                <button type="button" className={`btn btn-${actor}`} disabled={pending || selThesis === null || selField === null} onClick={place}>
-                  {pending ? "Setze …" : "Setzen"}
-                </button>
-              </span>
-            </div>
-          )}
-          {error && (
-            <p className="error-box" role="alert">
-              {error}
-            </p>
-          )}
-          {done ? (
-            <div className="done-bar">
-              <span>Alle 10 Thesen sind gesetzt. Als Nächstes der Spieler-Draft, {NAME[starter === "bent" ? "bjoern" : "bent"]} beginnt.</span>
-              <span className="muted">{playerDraftStarted ? "Der Spieler-Draft läuft." : locked ? "Deadline vorbei" : "Der Spieler-Draft startet gleich."}</span>
-            </div>
-          ) : (
-            <span className="muted" style={{ fontSize: 12 }}>
-              {me ? `These aus dem Pool auf ein freies Feld ziehen, oder These antippen und dann das Feld. ${NAME[me === "bent" ? "bjoern" : "bent"]} sieht deine Züge live.` : "Nur Bent und Björn können setzen."}
-            </span>
-          )}
-        </div>
-
-        <aside className="draft-pool">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-            <h2 className="panel-title">Thesen-Pool</h2>
-            <span className="muted" style={{ fontSize: 12 }}>
-              {pool.length} von {theses.length} frei
-            </span>
-          </div>
-          {pool.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={`pool-item ${selThesis === t.id ? `is-selected sel-${actor}` : ""} ${dragging === t.id ? "is-dragging" : ""}`}
-              disabled={!myTurn}
-              draggable={myTurn}
-              onDragStart={(e) => onDragStart(e, t.id)}
-              onDragEnd={onDragEnd}
-              aria-pressed={selThesis === t.id}
-              onClick={() => setSelThesis(selThesis === t.id ? null : t.id)}
-            >
-              <span className="pool-tag">{t.label}</span>
-              <span className="pool-text">{t.text}</span>
-            </button>
-          ))}
-          {pool.length === 0 && <span className="faint">Alle Thesen vergeben.</span>}
-          {done && pool.length > 0 && <span className="faint" style={{ fontSize: 12 }}>Diese {pool.length} bleiben übrig.</span>}
-        </aside>
-      </div>
-    </>
+      ) : error ? (
+        <span className="error-text" role="alert">{error}</span>
+      ) : (
+        <DraftOrder first={starter} done={picks.length} turn={turn} inARow={inARow} note={done ? (playerDraftStarted ? "Thesen fertig · Spieler-Draft läuft" : "Thesen fertig · Spieler-Draft startet gleich") : locked ? "Deadline vorbei, Draft gesperrt" : undefined} />
+      )}
+    </BoardMiddle>
   );
+
+  const board = (
+    <ChessBoard
+      players={{
+        bent: PIECE_ORDER.map((piece) => <PlayerCardEmpty key={piece} owner="bent" piece={piece} knight={knight} />),
+        bjoern: PIECE_ORDER.map((piece) => <PlayerCardEmpty key={piece} owner="bjoern" piece={piece} knight={knight} />),
+      }}
+      theses={{ bent: FIELDS.map((f) => pawn("bent", f)), bjoern: FIELDS.map((f) => pawn("bjoern", f)) }}
+      middle={middle}
+    />
+  );
+
+  const right = (
+    <ThesesBox
+      title="Thesen"
+      hint={
+        done
+          ? "Alle 10 Thesen sind gesetzt, zwei bleiben übrig."
+          : myTurn
+            ? `${NAME[actor!]}: These antippen und dann ein freies Feld, oder auf das Feld ziehen.`
+            : me
+              ? `${NAME[turn ?? starter]} setzt gerade.`
+              : "Nur Bent und Björn können setzen."
+      }
+      items={theses.map((t) => {
+        const p = pickByThesis.get(t.id);
+        return {
+          id: t.id,
+          label: t.label,
+          text: t.text,
+          owner: p?.manager ?? null,
+          field: p ? fieldHead(p.field) : undefined,
+          selected: selThesis === t.id,
+          buttonProps:
+            !p && myTurn
+              ? {
+                  draggable: true,
+                  onDragStart: (e: DragEvent<HTMLButtonElement>) => onDragStart(e, t.id),
+                  onDragEnd,
+                  onClick: () => setSelThesis(selThesis === t.id ? null : t.id),
+                  className: `ti is-button${selThesis === t.id ? ` is-selected sel-${actor}` : ""}${dragging === t.id ? " is-dragging" : ""}`,
+                }
+              : undefined,
+        };
+      })}
+    />
+  );
+
+  return <MatchdayGrid left={left} board={board} right={right} />;
 }

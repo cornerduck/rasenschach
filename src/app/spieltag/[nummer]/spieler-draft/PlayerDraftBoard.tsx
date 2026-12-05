@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useCallback, useDeferredValue, useMemo, useState, useTransition, type DragEvent } from "react";
+import { useCallback, useDeferredValue, useMemo, useState, useTransition, type DragEvent, type ReactNode } from "react";
 import { ClubLogo } from "@/components/ClubLogo";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { normalizeName } from "@/lib/roster/names";
@@ -9,11 +8,17 @@ import { picksInARow, snakeTurn } from "@/lib/scoring/assemble";
 import type { KnightCategory, Piece } from "@/lib/scoring/types";
 import { createClient } from "@/lib/supabase/client";
 import { useRealtime } from "@/lib/supabase/realtime";
-import { PIECE_LABEL, PIECE_ORDER, POSITION_LABEL, POSITION_ORDER, pieceRole, type Position } from "@/lib/ui/pieces";
-import { HandoverOverlay } from "@/components/HandoverOverlay";
-import { PieceInfo } from "@/components/PieceInfo";
+import { PIECE_LABEL, PIECE_ORDER, POSITION_LABEL, POSITION_ORDER, type Position } from "@/lib/ui/pieces";
 import { PieceBadge, PlayerCard, PlayerCardEmpty } from "@/components/PlayerCard";
-import { draftActor, handoverTo } from "@/lib/matchday/single-device";
+import { BoardMiddle, ChessBoard } from "@/components/board/ChessBoard";
+import { DraftOrder } from "@/components/board/DraftOrder";
+import { MatchdayGrid } from "@/components/board/MatchdayGrid";
+import { ThesesBox, type ThesisItem } from "@/components/board/ThesesBox";
+import { fieldLabel, ThesisPawn } from "@/components/board/ThesisPawn";
+import { useReportTurn } from "@/components/board/TurnScope";
+import { THESIS_FIELD_ORDER } from "@/lib/scoring/theses";
+import { draftActor } from "@/lib/matchday/single-device";
+import type { PawnData } from "@/app/spieltag/[nummer]/MatchdayView";
 import { makePlayerPick } from "@/app/spieltag/[nummer]/actions";
 
 type Manager = "bent" | "bjoern";
@@ -72,6 +77,9 @@ export function PlayerDraftBoard({
   locked,
   isAdmin = false,
   singleDevice = false,
+  left,
+  pawns,
+  thesisItems,
 }: {
   matchdayId: number;
   me: Manager | null;
@@ -86,6 +94,12 @@ export function PlayerDraftBoard({
   isAdmin?: boolean;
   /** Ein-Gerät-Modus: der Admin zieht für den, der dran ist */
   singleDevice?: boolean;
+  /** linke Spalte (Partien/Tabelle), vom Server */
+  left: ReactNode;
+  /** gesetzte Thesen für die Bauernreihe */
+  pawns: Record<Manager, Record<string, PawnData>>;
+  /** Thesen-Box, wenn an diesem Gerät gerade niemand setzt */
+  thesisItems: ThesisItem[];
 }) {
   const [picks, setPicks] = useState<PlayerPick[]>(initialPicks);
   const [selPlayer, setSelPlayer] = useState<number | null>(null);
@@ -94,7 +108,6 @@ export function PlayerDraftBoard({
   const [pending, startTransition] = useTransition();
   const [dragging, setDragging] = useState<number | null>(null);
   const [dropTarget, setDropTarget] = useState<Piece | null>(null);
-  const [handover, setHandover] = useState<Manager | null>(null);
   const [query, setQuery] = useState("");
   const [position, setPosition] = useState<Position | null>(null);
   const [clubFilter, setClubFilter] = useState<number | null>(null);
@@ -132,8 +145,8 @@ export function PlayerDraftBoard({
   const done = picks.length >= 10;
   const turn: Manager | null = done || locked ? null : snakeTurn(first, next);
   const inARow = turn ? picksInARow(next) : 0;
+  useReportTurn(turn);
   // Wer zieht an diesem Gerät? Im Ein-Gerät-Modus der, der laut Reihenfolge dran ist
-  const shared = singleDevice && isAdmin;
   const actor = draftActor({ mySlot: me, isAdmin, singleDevice }, turn);
   const myTurn = !!actor && turn === actor && !locked;
   // Aus wessen Sicht zeigt die Liste Einsätze und 3er-Limit?
@@ -181,7 +194,6 @@ export function PlayerDraftBoard({
       const res = await makePlayerPick(matchdayId, piece, playerId);
       if (res.ok) {
         addPicks([{ pickNo: next, manager: by, piece, playerId }]);
-        if (shared) setHandover(handoverTo(by, next + 1 <= 10 ? snakeTurn(first, next + 1) : null));
         setSelPlayer(null);
         setSelPiece(null);
       } else setError(res.error);
@@ -263,183 +275,109 @@ export function PlayerDraftBoard({
         primary={c?.primary ?? "#2A312E"}
         secondary={c?.secondary ?? "#ECEFED"}
         number={p.number}
-        detail={`${p.position} · ${p.used[owner] + 1}/${limit} eingesetzt`}
+        points={`${p.used[owner] + 1}/${limit}`}
+        detail={p.position}
         info={info}
       />
     );
   };
 
-  const row = (m: Manager) => (
-    <div className="draft-row">
-      {PIECE_ORDER.map((piece) => {
-        const pick = slot(m, piece);
-        if (pick) {
-          const p = playerById.get(pick.playerId);
-          return p ? (
-            <div key={piece} className="pcard-slot">
-              {cardBody(p, m, piece)}
-            </div>
+  const playerSlot = (m: Manager, piece: Piece) => {
+    const pick = slot(m, piece);
+    if (pick) {
+      const p = playerById.get(pick.playerId);
+      return p ? (
+        <div key={piece} className="pcard-slot">
+          {cardBody(p, m, piece)}
+        </div>
+      ) : (
+        <PlayerCardEmpty key={piece} owner={m} piece={piece} knight={knight} label={`Spieler #${pick.playerId}`} />
+      );
+    }
+    if (m === actor && myTurn) {
+      const preview = selPiece === piece && selPlayer !== null ? playerById.get(selPlayer) : null;
+      const allowed = fits(selPlayer ?? dragging, piece);
+      return (
+        <button
+          key={piece}
+          type="button"
+          className={`draft-empty player-empty empty-${m} is-mine is-pulse ${selPiece === piece ? "is-selected" : ""} ${dragging !== null && allowed ? "is-droppable" : ""} ${dropTarget === piece ? "is-drop" : ""} ${preview ? "has-preview" : ""} ${!allowed ? "is-blocked" : ""}`}
+          aria-label={`${PIECE_LABEL[piece]} wählen${piece === "turm" ? " (nur Torhüter)" : ""}`}
+          aria-pressed={selPiece === piece}
+          disabled={!allowed}
+          title={!allowed ? "Auf den Turm dürfen nur Torhüter" : undefined}
+          onClick={() => choosePiece(piece)}
+          {...dropProps(piece)}
+        >
+          {preview ? (
+            cardBody(preview, m, piece, false)
           ) : (
-            <PlayerCardEmpty key={piece} owner={m} piece={piece} knight={knight} label={`Spieler #${pick.playerId}`} />
-          );
-        }
-        if (m === actor && myTurn) {
-          const preview = selPiece === piece && selPlayer !== null ? playerById.get(selPlayer) : null;
-          const allowed = fits(selPlayer ?? dragging, piece);
-          return (
-            <button
-              key={piece}
-              type="button"
-              className={`draft-empty player-empty empty-${m} is-mine ${selPiece === piece ? "is-selected" : ""} ${dragging !== null && allowed ? "is-droppable" : ""} ${dropTarget === piece ? "is-drop" : ""} ${preview ? "has-preview" : ""} ${!allowed ? "is-blocked" : ""}`}
-              aria-label={`${PIECE_LABEL[piece]} wählen${piece === "turm" ? " (nur Torhüter)" : ""}`}
-              aria-pressed={selPiece === piece}
-              disabled={!allowed}
-              title={!allowed ? "Auf den Turm dürfen nur Torhüter" : undefined}
-              onClick={() => choosePiece(piece)}
-              {...dropProps(piece)}
-            >
-              {preview ? (
-                cardBody(preview, m, piece, false)
-              ) : (
-                <>
-                  <PieceBadge piece={piece} owner={m} size="lg" />
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
-                  {piece === "turm" && <span className="empty-hint">nur Torhüter</span>}
-                </>
-              )}
-            </button>
-          );
-        }
-        return <PlayerCardEmpty key={piece} owner={m} piece={piece} knight={knight} label={locked ? "nicht gesetzt" : undefined} />;
-      })}
-    </div>
-  );
+            <>
+              <PieceBadge piece={piece} owner={m} size="lg" />
+              <span className="pcard-empty-name">{PIECE_LABEL[piece]}</span>
+              <span className="empty-hint">{piece === "turm" ? "nur Torhüter" : "frei"}</span>
+            </>
+          )}
+        </button>
+      );
+    }
+    return <PlayerCardEmpty key={piece} owner={m} piece={piece} knight={knight} label={locked ? "nicht gesetzt" : undefined} pulse={turn === m} />;
+  };
 
-  const status = done
-    ? "Spieler-Draft fertig"
-    : locked
-      ? "Deadline vorbei, Draft gesperrt"
-      : `${myTurn && !shared ? "Du bist" : `${NAME[turn!]} ist`} am Zug · ${inARow} Spieler setzen`;
+  const pawn = (m: Manager, f: (typeof THESIS_FIELD_ORDER)[number]) => {
+    const t = pawns[m][f];
+    return t ? <ThesisPawn key={f} owner={m} field={t.field} text={t.text} tag={t.tag} /> : <ThesisPawn key={f} owner={m} field={fieldLabel(f, null)} empty />;
+  };
+
   const sel = selPlayer !== null ? playerById.get(selPlayer) : null;
-  // Hauptansicht: Spielerauswahl nur, wenn man gerade setzen darf
+  // Spielerliste nur, wenn an diesem Gerät gerade jemand setzen darf; sonst die Thesen
   const showPool = myTurn;
 
-  return (
-    <>
-      {handover && <HandoverOverlay to={handover} onContinue={() => setHandover(null)} />}
-      <div className={`draft-status ${turn ? `status-${turn}` : ""} ${shared ? "is-big" : ""}`} role="status" aria-live="polite">
-        {turn && <span className="dot" />}
-        <span style={{ fontWeight: 600 }}>{status}</span>
-      </div>
-
-      <div className="draft-order" aria-label="Reihenfolge">
-        <span className="label-small muted">Reihenfolge</span>
-        {Array.from({ length: 10 }, (_, i) => {
-          const who = snakeTurn(first, i + 1);
-          const isDone = i < picks.length;
-          const isNow = !!turn && i >= picks.length && i < picks.length + inARow;
-          return (
-            <span key={i} className={`order-box order-${who} ${isDone ? "is-done" : ""} ${isNow ? "is-now" : ""}`} title={`Zug ${i + 1}: ${NAME[who]}`}>
-              {who === "bent" ? "B" : "J"}
-            </span>
-          );
-        })}
-        <span className="muted" style={{ fontSize: 12 }}>
-          Snake-Draft · {NAME[first]} beginnt, weil {NAME[otherOf(first)]} den Thesen-Draft begonnen hat
+  const middle = (
+    <BoardMiddle>
+      {myTurn && (selPlayer !== null || selPiece !== null) ? (
+        <span className="mid-place">
+          <span className="mid-place-text">
+            {sel && selPiece ? (
+              <>
+                <b>{sel.name}</b> als <b>{PIECE_LABEL[selPiece]}</b>
+              </>
+            ) : sel ? (
+              `${sel.shortName}: jetzt eine freie Figur wählen${sel.position !== "TW" ? " (nicht den Turm)" : ""}`
+            ) : (
+              `Jetzt rechts einen Spieler für ${PIECE_LABEL[selPiece!]} wählen${selPiece === "turm" ? " (nur Torhüter)" : ""}`
+            )}
+          </span>
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => { setSelPlayer(null); setSelPiece(null); }}>
+            Abbrechen
+          </button>
+          <button type="button" className={`btn btn-small btn-${actor}`} disabled={pending || selPlayer === null || selPiece === null} onClick={place}>
+            {pending ? "Setze …" : "Setzen"}
+          </button>
         </span>
-      </div>
+      ) : error ? (
+        <span className="error-text" role="alert">{error}</span>
+      ) : (
+        <DraftOrder first={first} done={picks.length} turn={turn} inARow={inARow} note={done ? "Alle Spieler gesetzt · warten auf den Anstoß" : locked ? "Deadline vorbei, Draft gesperrt" : undefined} />
+      )}
+    </BoardMiddle>
+  );
 
-      <div className={`draft-layout${showPool ? "" : " no-pool"}`}>
-        <div className="draft-main">
-          <div className="draft-scroll">
-            <div className="draft-board">
-              <div className="draft-row">
-                {PIECE_ORDER.map((piece) => (
-                  <div key={piece} className="draft-head">
-                    <span className="draft-head-v piece-head">
-                      {PIECE_LABEL[piece]}
-                      <PieceInfo piece={piece} knight={knight} matchdayId={matchdayId} />
-                    </span>
-                    <span className="label-small muted">{pieceRole(piece, knight)}</span>
-                  </div>
-                ))}
-              </div>
-              {row("bent")}
-              <div className="vs-bar">
-                <div className={`vs-side vs-bent ${turn === "bent" ? "is-turn" : ""}`}>
-                  <span className="vs-state">{turn === "bent" ? "● AM ZUG" : done ? "FERTIG" : "WARTET"}</span>
-                  <span className="vs-name">BENT</span>
-                </div>
-                <div className="vs-mid">VS</div>
-                <div className={`vs-side vs-bjoern ${turn === "bjoern" ? "is-turn" : ""}`}>
-                  <span className="vs-name">BJÖRN</span>
-                  <span className="vs-state">{turn === "bjoern" ? "● AM ZUG" : done ? "FERTIG" : "WARTET"}</span>
-                </div>
-              </div>
-              {row("bjoern")}
-            </div>
-          </div>
+  const board = (
+    <ChessBoard
+      players={{ bent: PIECE_ORDER.map((piece) => playerSlot("bent", piece)), bjoern: PIECE_ORDER.map((piece) => playerSlot("bjoern", piece)) }}
+      theses={{ bent: THESIS_FIELD_ORDER.map((f) => pawn("bent", f)), bjoern: THESIS_FIELD_ORDER.map((f) => pawn("bjoern", f)) }}
+      middle={middle}
+    />
+  );
 
-          {myTurn && (
-            <div className="place-bar">
-              <span>
-                {selPlayer === null && selPiece === null && "Spieler aus der Liste auf eine freie Figur ziehen oder antippen."}
-                {selPlayer !== null && selPiece === null && (
-                  <>
-                    <strong>{sel?.name}</strong> gewählt. Jetzt eine freie Figur wählen
-                    {sel?.position !== "TW" ? " (nicht den Turm, der ist nur für Torhüter)." : "."}
-                  </>
-                )}
-                {selPlayer === null && selPiece !== null && `Jetzt einen Spieler für ${PIECE_LABEL[selPiece]} wählen${selPiece === "turm" ? " (nur Torhüter)" : ""}.`}
-                {selPlayer !== null && selPiece !== null && (
-                  <>
-                    <strong>{sel?.name}</strong> als <strong>{PIECE_LABEL[selPiece]}</strong> setzen?
-                  </>
-                )}
-              </span>
-              <span style={{ display: "flex", gap: 8 }}>
-                {(selPlayer !== null || selPiece !== null) && (
-                  <button type="button" className="btn btn-ghost" onClick={() => { setSelPlayer(null); setSelPiece(null); }}>
-                    Abbrechen
-                  </button>
-                )}
-                <button type="button" className={`btn btn-${actor}`} disabled={pending || selPlayer === null || selPiece === null} onClick={place}>
-                  {pending ? "Setze …" : "Setzen"}
-                </button>
-              </span>
-            </div>
-          )}
-          {error && (
-            <p className="error-box" role="alert">
-              {error}
-            </p>
-          )}
-          {done ? (
-            <div className="done-bar">
-              <span>Alle 10 Spieler sind gesetzt. Jetzt heißt es warten auf den Anstoß.</span>
-              <Link className="btn btn-secondary" href="/">
-                Zur Saisonübersicht
-              </Link>
-            </div>
-          ) : (
-            <span className="muted" style={{ fontSize: 12 }}>
-              {me
-                ? `Spieler auf eine freie Figur ziehen, oder Spieler antippen und dann die Figur. Turm nur mit Torhütern. Jeder Spieler höchstens ${limit}-mal pro Saison (pro Person). ${NAME[otherOf(me)]} sieht deine Züge live.`
-                : "Nur Bent und Björn können setzen."}
-            </span>
-          )}
-        </div>
-
-        {showPool && (
-        <aside className="draft-pool player-pool">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-            <h2 className="panel-title">Spieler wählen</h2>
-            <span className="muted" style={{ fontSize: 12 }}>
-              {filtered.length} Spieler
-            </span>
-          </div>
+  const right = showPool ? (
+        <section className="side-box player-pool" aria-label="Spieler wählen">
+          <header className="side-box-head">
+            <h2 className="side-box-title">Spieler für {NAME[actor!]}</h2>
+            <span className="side-box-count">{filtered.length} Spieler</span>
+          </header>
+          <div className="side-box-body pool-body">
           <label className="field">
             Suche
             <input
@@ -531,9 +469,11 @@ export function PlayerDraftBoard({
               </span>
             )}
           </div>
-        </aside>
-        )}
-      </div>
-    </>
+          </div>
+        </section>
+  ) : (
+    <ThesesBox items={thesisItems} hint={me ? `${NAME[turn ?? first]} setzt gerade einen Spieler.` : "Nur Bent und Björn können setzen."} />
   );
+
+  return <MatchdayGrid left={left} board={board} right={right} />;
 }

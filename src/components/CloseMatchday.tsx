@@ -21,7 +21,7 @@ export function CloseMatchday({ matchdayId, closed, canClose }: { matchdayId: nu
     <>
       <button
         type="button"
-        className={closed ? "btn btn-secondary" : "btn btn-bent"}
+        className={closed ? "btn btn-secondary" : "btn btn-primary"}
         disabled={pending || (!closed && !canClose)}
         title={!closed && !canClose ? "Erst wenn alle Spiele (auch Nachholspiele) beendet sind" : undefined}
         onClick={run}

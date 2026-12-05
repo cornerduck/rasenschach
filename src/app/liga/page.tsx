@@ -7,9 +7,9 @@ import { createClient } from "@/lib/supabase/server";
 import { ZONE_LABEL, leagueTable, ourTable, zoneOf, type FormResult, type Zone } from "@/lib/table/league-table";
 import { loadTableData } from "@/lib/table/load";
 
-export const metadata: Metadata = { title: "Tabelle · Rasenschach" };
+export const metadata: Metadata = { title: "Liga · Rasenschach" };
 
-export default function TablePage({ searchParams }: PageProps<"/tabelle">) {
+export default function TablePage({ searchParams }: PageProps<"/liga">) {
   return (
     <>
       <main className="page">
@@ -26,7 +26,7 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 /** Unsere Vereine: Werder (Bent) dezent grün, Bayern (Björn) dezent rot */
 const FAVORITE: Record<string, "bent" | "bjoern"> = { SVW: "bent", FCB: "bjoern" };
 
-async function Table({ searchParams }: { searchParams: PageProps<"/tabelle">["searchParams"] }) {
+async function Table({ searchParams }: { searchParams: PageProps<"/liga">["searchParams"] }) {
   const params = await searchParams;
   const ours = params.ansicht === "unsere";
   const db = await createClient();
@@ -38,14 +38,14 @@ async function Table({ searchParams }: { searchParams: PageProps<"/tabelle">["se
     <>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          <h1 className="page-title">Tabelle</h1>
+          <h1 className="page-title">Liga</h1>
           <span className="muted">Bundesliga {data.season.name} · aus dem letzten Abgleich mit OpenLigaDB</span>
         </div>
         <nav className="tabs" aria-label="Ansicht">
-          <Link href="/tabelle" className="tab" aria-current={!ours ? "page" : undefined}>
+          <Link href="/liga" className="tab" aria-current={!ours ? "page" : undefined}>
             Bundesliga
           </Link>
-          <Link href="/tabelle?ansicht=unsere" className="tab" aria-current={ours ? "page" : undefined}>
+          <Link href="/liga?ansicht=unsere" className="tab" aria-current={ours ? "page" : undefined}>
             Unsere Tabelle
           </Link>
         </nav>
@@ -87,7 +87,7 @@ function BundesligaTable({ data, clubById }: { data: NonNullable<Awaited<ReturnT
                   <td className="num place" title={zone ? ZONE_LABEL[zone] : undefined}>{r.place}</td>
                   <td className="logo-cell"><ClubLogo club={c.logo} size={22} decorative /></td>
                   <td className="club-cell">
-                    <Link href={`/tabelle/${c.code}`}>
+                    <Link href={`/liga/${c.code}`}>
                       <span className="club-long">{c.shortName}</span>
                       <span className="club-short">{c.code}</span>
                     </Link>
@@ -156,7 +156,7 @@ async function OurTable({ clubs, clubById, season }: { clubs: number[]; clubById
                   <td className="num place">{used ? i + 1 : "–"}</td>
                   <td className="logo-cell"><ClubLogo club={c.logo} size={22} decorative /></td>
                   <td className="club-cell">
-                    <Link href={`/tabelle/${c.code}`}>
+                    <Link href={`/liga/${c.code}`}>
                       <span className="club-long">{c.shortName}</span>
                       <span className="club-short">{c.code}</span>
                     </Link>

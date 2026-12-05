@@ -78,7 +78,7 @@ async function Content({ params }: { params: PageProps<"/admin/spieltag/[nummer]
           <SingleDeviceToggle matchdayId={md.id} on={md.singleDevice} isAdmin />
         </section>
 
-        <section className={`current-card${step.action.primary ? " tone-bent" : ""}`} aria-label="Als Nächstes">
+        <section className={"current-card"} aria-label="Als Nächstes">
           <div className="current-main">
             <span className="label-small">ALS NÄCHSTES</span>
             <h2 className="current-status">{step.status}</h2>
@@ -87,7 +87,7 @@ async function Content({ params }: { params: PageProps<"/admin/spieltag/[nummer]
           <div className="current-side">
             {/* Knöpfe, die hier auf dieser Seite liegen, nicht als Link wiederholen */}
             {step.action.path !== "admin" && (
-              <Link className={`btn ${step.action.primary ? "btn-bent" : "btn-secondary"} current-btn`} href={stepHref(number, step.action.path)}>
+              <Link className={`btn ${step.action.primary ? "btn-primary" : "btn-secondary"} current-btn`} href={stepHref(number, step.action.path)}>
                 {step.action.label}
               </Link>
             )}

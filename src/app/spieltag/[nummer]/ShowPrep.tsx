@@ -50,12 +50,6 @@ function useLivePrep(matchdayId: number, initial: PrepState) {
   return [state, setState] as const;
 }
 
-export interface ShowThesis {
-  id: number;
-  label: string;
-  text: string;
-}
-
 /**
  * Vorbereitung als Show in der Hauptansicht: Thesen-Vorschau, ?-Rad und Springer-Rad,
  * danach der Münzwurf. Beide dürfen drehen und werfen (wer zuerst klickt); die Datenbank
@@ -64,7 +58,7 @@ export interface ShowThesis {
 export function ShowPrep({
   matchdayId,
   me,
-  theses,
+  thesesCount,
   questionValue: initialQuestion,
   knightCategory: initialKnight,
   thesisStarter: initialStarter,
@@ -73,7 +67,8 @@ export function ShowPrep({
   matchdayId: number;
   /** eigenes Konto; null = nur zuschauen */
   me: Manager | null;
-  theses: ShowThesis[];
+  /** eingetragene Thesen (die Liste steht rechts in der Thesen-Box) */
+  thesesCount: number;
   questionValue: QuestionValue | null;
   knightCategory: KnightCategory | null;
   thesisStarter: Manager | null;
@@ -91,7 +86,7 @@ export function ShowPrep({
   const [error, setError] = useState<string | null>(null);
   const qShown = useReveal(questionValue);
   const kShown = useReveal(knightCategory);
-  const ready = theses.length === 12;
+  const ready = thesesCount === 12;
   const canAct = !!me && open && ready;
   const wheelsDone = !!questionValue && !!knightCategory;
 
@@ -116,9 +111,11 @@ export function ShowPrep({
 
   if (!ready) {
     return (
-      <p className="calm-note" role="status">
-        Bent trägt die Thesen ein ({theses.length} von 12). Danach dreht ihr hier die Räder und werft die Münze.
-      </p>
+      <div className="show-prep show-waiting" role="status">
+        <p className="calm-note">
+          Bent trägt die Thesen ein ({thesesCount} von 12). Danach dreht ihr hier die Räder und werft die Münze.
+        </p>
+      </div>
     );
   }
 
@@ -207,17 +204,6 @@ export function ShowPrep({
         </section>
       </div>
 
-      <section className="panel show-theses" aria-label="Die Thesen dieses Spieltags">
-        <h2 className="panel-title">Die 12 Thesen</h2>
-        <ol className="show-thesis-list">
-          {theses.map((t) => (
-            <li key={t.id}>
-              <span className="label-small">{t.label}</span>
-              <span>{t.text}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
     </div>
   );
 }

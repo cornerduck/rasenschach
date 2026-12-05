@@ -120,7 +120,7 @@ function ThesesReadOnly({ ctx, isAdmin }: { ctx: MatchdayContext; isAdmin: boole
       </section>
       {ctx.theses.length === 12 && (
         <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end" }}>
-          <Link className="btn btn-bent" href={`/spieltag/${ctx.matchday.number}`}>
+          <Link className="btn btn-primary" href={`/spieltag/${ctx.matchday.number}`}>
             Zur Hauptansicht (Räder drehen)
           </Link>
         </div>

@@ -2,12 +2,12 @@
 
 import { useState, type ReactNode } from "react";
 import type { KnightCategory, Piece } from "@/lib/scoring/types";
+import { PIECE_NAME } from "@/lib/ui/pieces";
 import { Jersey } from "./Jersey";
 import { PieceInfo } from "./PieceInfo";
 
 type Manager = "bent" | "bjoern";
 
-const PIECE_NAME: Record<Piece, string> = { turm: "Turm", laeufer: "Läufer", springer: "Springer", dame: "Dame", koenig: "König" };
 /** Schachfiguren als Text (mit Textdarstellung statt Emoji) */
 const GLYPH: Record<Piece, string> = { turm: "♜︎", laeufer: "♝︎", springer: "♞︎", dame: "♛︎", koenig: "♚︎" };
 
@@ -21,9 +21,9 @@ export function PieceBadge({ piece, owner, size = "md" }: { piece: Piece; owner:
 }
 
 /**
- * Spielerkarte im Hochformat (3:4): Bild randlos und kartenfüllend (ohne Foto Trikot mit
- * Rückennummer), Rahmen in Spielerfarbe, oben links die Figur, oben rechts (i) mit den
- * Punkteregeln, unten eine dunkle Leiste mit Name, Verein, Figur und Punkten.
+ * Spielerkarte im Hochformat (3:4): oben das Bild (ohne Foto Trikot mit Rückennummer),
+ * darunter ein eigener Streifen in Spielerfarbe mit Name, Verein und Punkten. Auf dem Bild
+ * nur oben links die Figur und oben rechts das (i) mit den Punkteregeln.
  */
 export function PlayerCard({
   owner,
@@ -37,7 +37,6 @@ export function PlayerCard({
   secondary,
   number,
   points,
-  pointsTone = "zero",
   pointsNote,
   detail,
   info = true,
@@ -52,12 +51,11 @@ export function PlayerCard({
   primary: string;
   secondary: string;
   number: number | null;
-  /** „+5“, „–“ oder z. B. „2/3“ im Draft */
+  /** „+5“, „–“; im Draft z. B. „1/3“ */
   points?: string;
-  pointsTone?: "plus" | "minus" | "zero";
   /** z. B. „vorl.“ oder „final“ */
   pointsNote?: string;
-  /** kleine Zeile in der Leiste, z. B. Punkteaufschlüsselung */
+  /** kurze Zusatzzeile im Streifen (Punkteaufschlüsselung, Position) */
   detail?: string;
   /** (i) anzeigen (in Knöpfen nicht, dort wäre ein Knopf im Knopf) */
   info?: boolean;
@@ -65,7 +63,7 @@ export function PlayerCard({
   const [broken, setBroken] = useState(false);
   const photo = photoUrl && !broken;
   return (
-    <div className={`pcard pcard-${owner}`}>
+    <div className={`pcard pcard-${owner}`} title={detail ? `${name}: ${detail}` : name}>
       <div className="pcard-media" style={photo ? undefined : { background: `linear-gradient(160deg, ${primary}, color-mix(in srgb, ${primary} 45%, #0b0d0c))` }}>
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -75,26 +73,24 @@ export function PlayerCard({
             <Jersey primary={primary} secondary={secondary} number={number} width={80} />
           </span>
         )}
+        <PieceBadge piece={piece} owner={owner} />
+        {info && (
+          <span className="pcard-info">
+            <PieceInfo piece={piece} knight={knight} />
+          </span>
+        )}
       </div>
-      <PieceBadge piece={piece} owner={owner} />
-      {info && (
-        <span className="pcard-info">
-          <PieceInfo piece={piece} knight={knight} />
-        </span>
-      )}
-      <div className="pcard-bar">
-        <div className="pcard-bar-main">
+      <div className="pcard-strip">
+        <div className="pcard-strip-main">
           <span className="pcard-name">{name}</span>
           <span className="pcard-meta">
             {logo}
             {clubCode && <span>{clubCode}</span>}
-            <span aria-hidden="true">·</span>
-            <span>{PIECE_NAME[piece]}</span>
+            {detail && <span className="pcard-detail">· {detail}</span>}
           </span>
-          {detail && <span className="pcard-detail">{detail}</span>}
         </div>
         {points !== undefined && (
-          <span className={`pcard-pts is-${pointsTone}`}>
+          <span className="pcard-pts">
             {points}
             {pointsNote && <small>{pointsNote}</small>}
           </span>
@@ -104,10 +100,26 @@ export function PlayerCard({
   );
 }
 
-/** Leeres Feld: dezenter Platzhalter mit Figur-Symbol */
-export function PlayerCardEmpty({ owner, piece, knight, label, info = true, children }: { owner: Manager; piece: Piece; knight: KnightCategory | null; label?: string; info?: boolean; children?: ReactNode }) {
+/** Leeres Feld: dezenter Platzhalter mit Figur-Symbol; pulsiert, wenn dieser Spieler am Zug ist */
+export function PlayerCardEmpty({
+  owner,
+  piece,
+  knight,
+  label,
+  info = true,
+  pulse = false,
+  children,
+}: {
+  owner: Manager;
+  piece: Piece;
+  knight: KnightCategory | null;
+  label?: string;
+  info?: boolean;
+  pulse?: boolean;
+  children?: ReactNode;
+}) {
   return (
-    <div className={`pcard pcard-empty pcard-${owner}`}>
+    <div className={`pcard pcard-empty pcard-${owner}${pulse ? " is-pulse" : ""}`}>
       <PieceBadge piece={piece} owner={owner} size="lg" />
       <span className="pcard-empty-name">{PIECE_NAME[piece]}</span>
       {label && <span className="pcard-empty-label">{label}</span>}

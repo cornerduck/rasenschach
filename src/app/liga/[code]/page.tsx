@@ -13,7 +13,7 @@ import { POSITION_LABEL, POSITION_ORDER, type Position } from "@/lib/ui/pieces";
 
 export const metadata: Metadata = { title: "Kader · Rasenschach" };
 
-export default function ClubPage({ params }: PageProps<"/tabelle/[code]">) {
+export default function ClubPage({ params }: PageProps<"/liga/[code]">) {
   return (
     <>
       <main className="page">
@@ -25,7 +25,7 @@ export default function ClubPage({ params }: PageProps<"/tabelle/[code]">) {
   );
 }
 
-async function Club({ params }: { params: PageProps<"/tabelle/[code]">["params"] }) {
+async function Club({ params }: { params: PageProps<"/liga/[code]">["params"] }) {
   const { code } = await params;
   const db = await createClient();
   const data = await loadTableData(db);
@@ -68,7 +68,7 @@ async function Club({ params }: { params: PageProps<"/tabelle/[code]">["params"]
 
   return (
     <>
-      <Link href="/tabelle" className="back-link">← Tabelle</Link>
+      <Link href="/liga" className="back-link">← Liga</Link>
       <div className="club-head">
         <ClubLogo club={club.logo} size={56} decorative />
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>

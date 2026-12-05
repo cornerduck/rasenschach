@@ -170,7 +170,7 @@ export function ThesesEditor({
             {pending ? "Speichern …" : "Thesen speichern"}
           </button>
           {!dirty && rows.length === 12 && (
-            <Link className="btn btn-bent" href={`/spieltag/${number}`}>
+            <Link className="btn btn-primary" href={`/spieltag/${number}`}>
               Zur Hauptansicht (Räder drehen)
             </Link>
           )}

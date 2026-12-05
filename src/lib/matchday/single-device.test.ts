@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actingSlot, confirmableFor, draftActor, handoverTo, type Viewer } from "./single-device";
+import { actingSlot, confirmableFor, draftActor, type Viewer } from "./single-device";
 
 const admin = (singleDevice: boolean): Viewer => ({ mySlot: "bent", isAdmin: true, singleDevice });
 const bjoern = (singleDevice: boolean): Viewer => ({ mySlot: "bjoern", isAdmin: false, singleDevice });
@@ -30,11 +30,6 @@ describe("Ein-Gerät-Modus: Draft", () => {
   it("ohne Modus nur für sich; Björns Konto immer nur für Björn", () => {
     expect(draftActor(admin(false), "bjoern")).toBe("bent");
     expect(draftActor(bjoern(true), "bent")).toBe("bjoern");
-  });
-  it("Übergabe nur, wenn der Zieher wechselt (Snake: zwei Züge am Stück ohne Übergabe)", () => {
-    expect(handoverTo("bent", "bjoern")).toBe("bjoern");
-    expect(handoverTo("bjoern", "bjoern")).toBeNull();
-    expect(handoverTo("bjoern", null)).toBeNull(); // Draft fertig
   });
 });
 

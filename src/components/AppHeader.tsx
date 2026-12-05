@@ -1,54 +1,48 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/login/actions";
-import { currentMatchdayNumber } from "@/lib/matchday/load";
 import { getMe } from "@/lib/session";
-import { createClient } from "@/lib/supabase/server";
-import { HeaderShell, NavItems, NavLinks } from "./NavLinks";
+import { HeaderShell, NavIconItems, NavIcons, NavItems, NavLinks } from "./NavLinks";
 import { Logo } from "./Logo";
 
 /**
- * Feste Menüleiste im gemeinsamen Layout: Sie bleibt beim Wechsel zwischen den Reitern
- * stehen, nur der Inhalt darunter wechselt. Der aktive Reiter ergibt sich aus der Adresse.
+ * Feste, schmale Menüleiste im gemeinsamen Layout: Spieltag (Startseite), Saison, Liga, Statistik.
+ * Rechts Regeln (?) und Admin (Zahnrad, nur Bent). Der aktive Reiter ergibt sich aus der Adresse.
  */
 export function AppHeader() {
   return (
     <HeaderShell>
-      <Link href="/" className="brand">
+      <Link href="/" className="brand" aria-label="Rasenschach, zum aktuellen Spieltag">
         <Logo />
         <span className="brand-name">RASENSCHACH</span>
       </Link>
       <nav className="nav" aria-label="Hauptnavigation">
-        <Suspense fallback={<NavItems spieltagHref="/spieltag" isAdmin={false} />}>
-          <NavData />
-        </Suspense>
-        <Suspense fallback={null}>
-          <UserMenu />
+        <Suspense fallback={<NavItems />}>
+          <NavLinks />
         </Suspense>
       </nav>
+      <div className="nav-tools">
+        <Suspense fallback={<NavIconItems isAdmin={false} />}>
+          <Tools />
+        </Suspense>
+      </div>
     </HeaderShell>
   );
 }
 
-/** Admin-Menüpunkt und direkter Link auf den aktuellen Spieltag (ohne Umweg über eine Weiterleitung) */
-async function NavData() {
+async function Tools() {
   const me = await getMe();
-  if (!me) return <NavLinks spieltagHref="/spieltag" isAdmin={false} />;
-  const current = await currentMatchdayNumber(await createClient()).catch(() => null);
-  return <NavLinks spieltagHref={current ? `/spieltag/${current}` : "/spieltag"} isAdmin={me.isAdmin} />;
-}
-
-async function UserMenu() {
-  const me = await getMe();
-  if (!me) return null;
+  if (!me) return <NavIcons isAdmin={false} />;
   const color = me.slot === "bent" ? "var(--bent-light)" : me.slot === "bjoern" ? "var(--bjoern-light)" : "var(--text)";
   return (
-    <form action={logout} style={{ display: "flex", alignItems: "center", gap: 4, marginLeft: 8 }}>
-      <span style={{ color, fontWeight: 600, padding: "0 4px" }}>{me.displayName}</span>
-      {me.isAdmin && <span className="chip-admin">ADMIN</span>}
-      <button type="submit" className="btn btn-ghost">
-        Abmelden
-      </button>
-    </form>
+    <>
+      <NavIcons isAdmin={me.isAdmin} />
+      <form action={logout} className="user-menu">
+        <span style={{ color, fontWeight: 600 }}>{me.displayName}</span>
+        <button type="submit" className="btn btn-ghost btn-small">
+          Abmelden
+        </button>
+      </form>
+    </>
   );
 }

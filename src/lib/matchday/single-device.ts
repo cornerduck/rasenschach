@@ -33,8 +33,3 @@ export function draftActor(v: Viewer, turn: Manager | null): Manager | null {
 export function confirmableFor(v: Viewer, waiting: Manager[]): Manager[] {
   return waiting.filter((m) => actingSlot(v, m).ok);
 }
-
-/** Nach einem Zug: Gerät übergeben, wenn jetzt der andere dran ist (sonst null) */
-export function handoverTo(before: Manager | null, after: Manager | null): Manager | null {
-  return before && after && before !== after ? after : null;
-}
