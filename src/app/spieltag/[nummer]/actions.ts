@@ -214,3 +214,30 @@ export async function findPlayers(seasonId: number, query: string): Promise<Play
     club: { ...clubLogo(r.clubs), name: r.clubs.short_name },
   }));
 }
+
+/**
+ * Admin: Spieltag manuell in den Zustand „beide Drafts fertig“ setzen (z. B. nach
+ * versehentlichem Zurücksetzen). Ersetzt Thesen und Züge dieses Spieltags.
+ */
+export async function restoreMatchday(input: {
+  matchdayId: number;
+  theses: { kind: "spieltag" | "spiel"; matchId: number | null; text: string }[];
+  starter: "bent" | "bjoern";
+  questionValue: QuestionValue;
+  knightCategory: KnightCategory;
+  thesisPicks: { manager: "bent" | "bjoern"; field: string; thesis: number }[];
+  playerPicks: { manager: "bent" | "bjoern"; piece: string; playerId: number }[];
+}): Promise<ActionResult> {
+  const res = await rpc("restore_matchday", {
+    p_matchday_id: input.matchdayId,
+    p_theses: input.theses.map((t) => ({ kind: t.kind, match_id: t.matchId, text: t.text })),
+    p_thesis_starter: input.starter,
+    p_question_value: input.questionValue,
+    p_knight_category: input.knightCategory,
+    p_thesis_picks: input.thesisPicks,
+    p_player_picks: input.playerPicks.map((p) => ({ manager: p.manager, piece: p.piece, player_id: p.playerId })),
+  });
+  return !res.ok && /restore_matchday/.test(res.error)
+    ? { ok: false, error: "Die Datenbank kennt das Wiederherstellen noch nicht. Bitte zuerst die Migration 20261211120000_spieltag_wiederherstellen.sql ausführen." }
+    : res;
+}

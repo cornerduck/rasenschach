@@ -141,6 +141,11 @@ async function Content({ params }: { params: PageProps<"/admin/spieltag/[nummer]
               <Link className="btn btn-secondary" href="/admin">
                 OpenLigaDB-Abgleich, Logos, Bilder
               </Link>
+              {!closed && (
+                <Link className="btn btn-secondary" href={`/admin/spieltag/${number}/wiederherstellen`}>
+                  Spieltag manuell wiederherstellen
+                </Link>
+              )}
             </div>
           </section>
         </div>

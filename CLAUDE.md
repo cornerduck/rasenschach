@@ -21,7 +21,17 @@ Web-App für ein privates Fantasy-Duell zur Fußball-Bundesliga zwischen Bent (A
 
 ## Regeln für die Umsetzung
 
-- Rechte serverseitig bzw. per Row Level Security durchsetzen: nur wer am Zug ist, darf setzen; Drafts nach der Deadline (erster Anstoß) gesperrt; nur Bent darf Thesen anlegen, Werte eintragen, Kader aktualisieren; Thesenauflösung braucht Bestätigung beider
+- Rechte serverseitig bzw. per Row Level Security durchsetzen: nur wer am Zug ist, darf setzen; Drafts nach der Deadline (erster Anstoß) gesperrt; nur Bent darf Thesen anlegen, Werte eintragen, Kader aktualisieren; Thesen löst nur Bent auf, seine Auflösung gilt sofort
 - Punkteberechnung als reine, getestete Funktionen (Unit-Tests für jede Figur, die Thesenfelder und Sonderfälle wie Turm mit 2 Gegentoren, Dreierpack, Spieler der Woche)
 - Oberfläche komplett auf Deutsch
 - Bent ist kein Profi-Entwickler: erkläre Schritte, die er selbst machen muss (Supabase, Vercel, Terminal), klar und einzeln
+
+## Tests: niemals echte Spieltage
+
+Am 11.12.2026 hat ein Testskript Spieltag 13 zurückgesetzt, obwohl dort schon echt gedraftet war. Die Daten waren weg. Deshalb gilt:
+
+- **Niemals** auf dem nächsten, dem laufenden oder einem schon gespielten Spieltag testen. Auch kein Zurücksetzen, keine Züge, keine Werte, keine Thesen
+- Testen nur lokal mit Testdaten, z. B. in einer lokalen Datenbank (PGlite) oder mit vorgetäuschten Daten
+- Falls es doch die echte Datenbank sein muss: nur auf einem Spieltag ganz am Ende der Saison (z. B. 34) und **vorher bei Bent nachfragen**. Vor jedem Test den Zustand des Spieltags lesen und abbrechen, sobald dort echte Daten liegen
+- Nur ansehen (Seiten öffnen, ohne zu speichern) ist erlaubt
+- Wenn etwas schiefgeht: sofort Bent Bescheid geben und nichts weiter ausführen

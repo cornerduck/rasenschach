@@ -3289,3 +3289,27 @@ html:fullscreen .show-thesis-list li { font-size: 18px; }
 .current-card { border-color: transparent; }
 .admin-md.is-prestart { opacity: 0.55; }
 .admin-md.is-prestart .admin-md-st { font-size: 10.5px; line-height: 1.2; }
+
+/* ---------- Spieltag manuell wiederherstellen ---------- */
+.restore { display: flex; flex-direction: column; gap: 16px; }
+.restore-section { display: flex; flex-direction: column; gap: 10px; }
+.restore-paste { display: flex; gap: 8px; align-items: flex-start; }
+.restore-paste textarea { flex: 1; min-height: 80px; }
+.restore-theses { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.restore-theses li { display: grid; grid-template-columns: 28px minmax(140px, 240px) minmax(0, 1fr); gap: 8px; align-items: center; }
+.restore-nr { font-family: var(--font-display); font-weight: 800; color: var(--text-muted); text-align: right; }
+.restore-prep { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.restore-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+.restore-col { display: flex; flex-direction: column; gap: 8px; }
+.restore-who { margin: 0; font-family: var(--font-display); font-size: 18px; }
+.restore-who.name-bent { color: var(--bent-light); }
+.restore-who.name-bjoern { color: var(--bjoern-light); }
+.restore-row { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 8px; align-items: center; }
+.restore-row select { width: 100%; }
+.restore-label { font-weight: 600; font-size: 13.5px; }
+.restore-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
+.ok-text { color: var(--bent-light); font-size: 14px; }
+@media (max-width: 640px) {
+  .restore-theses li { grid-template-columns: 24px minmax(0, 1fr); }
+  .restore-theses li input { grid-column: 2; }
+}

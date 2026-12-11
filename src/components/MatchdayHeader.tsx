@@ -4,12 +4,13 @@ import { PHASES, phaseHref, phaseIndex, phaseOfContext, type Phase } from "@/lib
 import { SingleDeviceToggle } from "./SingleDeviceToggle";
 
 /** Welche Admin-Seite eines Spieltags gerade angezeigt wird */
-export type Step = "uebersicht" | "thesen" | "werte";
+export type Step = "uebersicht" | "thesen" | "werte" | "wiederherstellen";
 
 const PAGE_LABEL: Record<Step, string> = {
   uebersicht: "Übersicht",
   thesen: "Thesen eintragen",
   werte: "Werte eintragen",
+  wiederherstellen: "Wiederherstellen",
 };
 
 export function contextPhase(ctx: MatchdayContext): Phase {
