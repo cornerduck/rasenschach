@@ -368,6 +368,7 @@ export function PlayerDraftBoard({
       players={{ bent: PIECE_ORDER.map((piece) => playerSlot("bent", piece)), bjoern: PIECE_ORDER.map((piece) => playerSlot("bjoern", piece)) }}
       theses={{ bent: THESIS_FIELD_ORDER.map((f) => pawn("bent", f)), bjoern: THESIS_FIELD_ORDER.map((f) => pawn("bjoern", f)) }}
       middle={middle}
+      focus="players"
     />
   );
 

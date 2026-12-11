@@ -36,7 +36,9 @@ export function MatchdayLive({ matchdayId, boardHandlesPicks = false }: { matchd
       { table: "player_picks", event: "DELETE" },
     ],
     (table: string, payload) => {
-      if (boardHandlesPicks && (table === "thesis_picks" || table === "player_picks") && payload.eventType === "INSERT") return;
+      // Züge übernimmt das Board; nach dem 10. Zug ist der Draft fertig, dann neu laden (nächste Phase)
+      const lastPick = (payload.new as { pick_no?: number } | null)?.pick_no === 10;
+      if (boardHandlesPicks && (table === "thesis_picks" || table === "player_picks") && payload.eventType === "INSERT" && !lastPick) return;
       refresh();
     },
     refresh,

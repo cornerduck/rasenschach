@@ -637,3 +637,84 @@ html:fullscreen .pcard-pts { font-size: 26px; }
 .league-chip { display: inline-flex; align-items: center; gap: 8px; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--surface-sunken); font-size: 13px; font-weight: 600; }
 .league-free { display: inline-flex; align-items: center; gap: 6px; flex: 1; }
 @media (max-width: 900px) { .mid-hint { display: none; } }
+
+/* ---------- Fokus je Phase: Thesen-Draft nur Thesen, Spieler-Draft nur Spieler ---------- */
+.chess {
+  --focus-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  transition: grid-template-rows 0.75s var(--focus-ease), box-shadow 0.3s;
+}
+.chess-row {
+  transition: grid-template-columns 0.75s var(--focus-ease), opacity 0.45s ease, transform 0.75s var(--focus-ease), visibility 0s linear 0s;
+}
+.chess.no-anim,
+.chess.no-anim .chess-row { transition: none !important; }
+
+/* Thesen-Draft: Spielerreihen weg, Thesen groß und gut lesbar */
+.chess[data-focus="theses"] {
+  --card-h: 0px;
+  --card-w: calc((100cqw - 4 * var(--gap) - 2 * var(--pad)) / 5);
+  --pawn-h: min(calc((100cqh - var(--mid-h) - 4 * var(--gap) - 2 * var(--pad)) / 2), 250px);
+  background-size: calc(var(--card-w) / 2 + var(--gap) / 2) calc(var(--card-w) / 2 + var(--gap) / 2);
+}
+/* Spieler-Draft: Thesenreihen weg, Karten größer */
+.chess[data-focus="players"] {
+  --pawn-h: 0px;
+  --card-w: min(
+    calc((100cqw - 4 * var(--gap) - 2 * var(--pad)) / 5),
+    calc((100cqh - var(--mid-h) - 4 * var(--gap) - 2 * var(--pad)) / 2 * 0.86)
+  );
+  --card-h: min(calc((100cqh - var(--mid-h) - 4 * var(--gap) - 2 * var(--pad)) / 2), calc(var(--card-w) * 1.45));
+}
+.chess[data-focus="theses"] .row-players,
+.chess[data-focus="players"] .row-pawns {
+  opacity: 0;
+  visibility: hidden;
+  overflow: hidden;
+  pointer-events: none;
+  transition: grid-template-columns 0.75s var(--focus-ease), opacity 0.3s ease, transform 0.75s var(--focus-ease), visibility 0s linear 0.75s;
+}
+.chess[data-focus="theses"] .cr-bjoern.row-players,
+.chess[data-focus="players"] .cr-bjoern.row-pawns { transform: translateY(-24px); }
+.chess[data-focus="theses"] .cr-bent.row-players,
+.chess[data-focus="players"] .cr-bent.row-pawns { transform: translateY(24px); }
+
+/* große Thesenfelder */
+.chess[data-focus="theses"] .pawn { padding: 12px 14px; gap: 8px; border-top-width: 4px; }
+.chess[data-focus="theses"] .pawn-field { font-size: 22px; }
+.chess[data-focus="theses"] .pawn-tag { font-size: 11px; }
+.chess[data-focus="theses"] .pawn-text { font-size: 15px; line-height: 1.38; -webkit-line-clamp: 8; }
+.chess[data-focus="theses"] .pawn-empty { font-size: 13px; }
+.pawn-text, .pawn-field { transition: font-size 0.5s var(--focus-ease, ease); }
+
+/* Umschalter „Ganzes Spielfeld zeigen“ */
+.focus-toggle {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.focus-toggle:hover { color: var(--text); border-color: var(--text-faint); }
+.focus-toggle.is-on { color: var(--text); border-color: var(--amber); }
+.focus-toggle:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  .chess[data-focus="theses"] {
+    --card-h: 0px;
+    --card-w: max(104px, calc((100cqw - 4 * var(--gap) - 2 * var(--pad)) / 5));
+    --pawn-h: 170px;
+  }
+  .chess[data-focus="players"] {
+    --pawn-h: 0px;
+    --card-w: max(104px, calc((100cqw - 4 * var(--gap) - 2 * var(--pad)) / 5));
+    --card-h: calc(var(--card-w) * 4 / 3);
+  }
+  .chess[data-focus="theses"] .pawn-text { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chess, .chess-row, .pawn-text, .pawn-field { transition: none !important; }
+}

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { notFound } from "next/navigation";
+import { FocusScope, FocusToggle, type Focus } from "@/components/board/BoardFocus";
 import { InfoTabs } from "@/components/board/InfoTabs";
 import { MatchdayBar } from "@/components/board/MatchdayBar";
 import { MatchdayGrid } from "@/components/board/MatchdayGrid";
@@ -85,8 +86,12 @@ export async function MatchdayView({ number }: { number: number }) {
   // Nur für Bent nach dem Anstoß: Werte und Thesen direkt auf dem Spielfeld
   const started = phase === "laeuft" || phase === "auswertung" || closed;
   const editor = isAdmin && started ? await loadValueEditor(db, ctx, ev) : null;
+  // Fokus je Phase: Thesen-Draft nur Thesen, Spieler-Draft (auch kurz davor) nur Spieler, danach alles
+  const focus: Focus = thesisDraft ? "theses" : phase === "spieler_draft" && ctx.playerPickCount < 10 ? "players" : null;
   const tools = editor ? (
     <LeagueButton matchdayId={md.id} seasonId={ctx.season.id} sections={editor.league} options={editor.options} locked={closed} />
+  ) : focus ? (
+    <FocusToggle focus={focus} />
   ) : undefined;
 
   let turn: Manager | null = null;
@@ -161,16 +166,18 @@ export async function MatchdayView({ number }: { number: number }) {
       />
     );
   } else {
-    content = <FieldView ctx={ctx} ev={ev} left={left} items={items} pawns={pawns} editor={editor} />;
+    content = <FieldView ctx={ctx} ev={ev} left={left} items={items} pawns={pawns} editor={editor} focus={focus} />;
   }
 
   return (
     <>
       <MatchdayLive matchdayId={md.id} boardHandlesPicks={thesisDraft || playerDraft} />
       <TurnScope initial={turn}>
+        <FocusScope>
         <MatchdayBar number={number} phase={phase} r={r} deadline={ctx.deadline} now={ctx.now} retro={closed} tools={tools} />
         {content}
         {closed && <RetroOverlay view={retroView(md.id, r, ev)} />}
+        </FocusScope>
       </TurnScope>
     </>
   );

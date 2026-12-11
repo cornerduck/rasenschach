@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Focus } from "@/components/board/BoardFocus";
 import { BoardMiddle, ChessBoard } from "@/components/board/ChessBoard";
 import { MatchdayGrid } from "@/components/board/MatchdayGrid";
 import { ThesesBox, type ThesisItem } from "@/components/board/ThesesBox";
@@ -31,6 +32,7 @@ export function FieldView({
   items,
   pawns,
   editor,
+  focus = null,
 }: {
   ctx: MatchdayContext;
   ev: Evaluation;
@@ -39,6 +41,8 @@ export function FieldView({
   pawns: Record<Manager, Record<string, PawnData>>;
   /** nur für Bent */
   editor: ValueEditorData | null;
+  /** zwischen den Drafts schon auf die Spieler schauen */
+  focus?: Focus;
 }) {
   const { result: r } = ev;
   const md = ctx.matchday;
@@ -136,6 +140,7 @@ export function FieldView({
           }}
           theses={{ bent: THESIS_FIELD_ORDER.map((f) => pawn("bent", f)), bjoern: THESIS_FIELD_ORDER.map((f) => pawn("bjoern", f)) }}
           middle={middle}
+          focus={focus}
         />
       }
       right={<ThesesBox items={items} />}

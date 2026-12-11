@@ -226,6 +226,7 @@ export function DraftBoard({
       }}
       theses={{ bent: FIELDS.map((f) => pawn("bent", f)), bjoern: FIELDS.map((f) => pawn("bjoern", f)) }}
       middle={middle}
+      focus="theses"
     />
   );
 
