@@ -726,7 +726,6 @@ html:fullscreen .pcard-pts { font-size: 26px; }
 .mid-score { display: flex; align-items: baseline; gap: 10px; }
 .mid-score > span { font-family: var(--font-display); font-weight: 800; font-size: 18px; letter-spacing: 0.06em; text-transform: uppercase; }
 .mid-score strong { font-family: var(--font-display); font-weight: 800; font-size: 28px; }
-.mid-result { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: var(--text-muted); }
 
 /* ---------- Karten und Bauern anklickbar ---------- */
 .board-click { display: block; height: 100%; min-width: 0; min-height: 0; border-radius: 12px; cursor: pointer; outline-offset: 2px; }

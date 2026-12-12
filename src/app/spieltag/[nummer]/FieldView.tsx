@@ -17,7 +17,6 @@ import { signed } from "@/lib/ui/evaluation";
 import { PIECE_ORDER } from "@/lib/ui/pieces";
 import type { PawnData } from "./MatchdayView";
 
-const NAME: Record<Manager, string> = { bent: "Bent", bjoern: "Björn" };
 
 /**
  * Brett nach dem Draft: beide Aufstellungen, die Thesen als Bauernreihe, rechts nur die nicht
@@ -109,7 +108,6 @@ export function FieldView({
           </strong>
           <span className="name-bjoern">Björn</span>
         </span>
-        <span className={`mid-result${r.winner ? ` c-${r.winner}` : ""}`}>· {r.winner ? `Sieg ${NAME[r.winner]}` : "Unentschieden"}</span>
       </span>
       <span />
     </>
