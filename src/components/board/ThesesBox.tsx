@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { ThesisDetail } from "./BoardDetails";
 
 type Manager = "bent" | "bjoern";
 
@@ -58,7 +59,9 @@ export function ThesesBox({ items, title = "Thesen", hint }: { items: ThesisItem
                   {inner}
                 </button>
               ) : (
-                <div className={cls}>{inner}</div>
+                <ThesisDetail owner={t.owner ?? null} field={t.field} tag={t.label} text={t.text} result={null}>
+                  <div className={cls}>{inner}</div>
+                </ThesisDetail>
               )}
               {t.extra}
             </li>

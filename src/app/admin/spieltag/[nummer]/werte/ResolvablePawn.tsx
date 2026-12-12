@@ -6,7 +6,7 @@ import { ThesisPawn } from "@/components/board/ThesisPawn";
 import { thesisPoints } from "@/lib/scoring/theses";
 import type { QuestionValue, ThesisField } from "@/lib/scoring/types";
 import { signed } from "@/lib/ui/evaluation";
-import { setThesisOutcome } from "../actions";
+import { setThesisOutcome } from "@/app/spieltag/[nummer]/actions";
 
 /**
  * Nur für Bent: gesetzte These mit ✓ (eingetroffen), ✗ (nicht eingetroffen) und ↺ (zurück auf

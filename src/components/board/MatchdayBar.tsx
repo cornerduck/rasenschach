@@ -1,66 +1,68 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Countdown } from "@/components/Countdown";
-import { FullscreenToggle } from "@/components/FullscreenToggle";
-import { formatKickoff } from "@/lib/matchday/load";
-import type { MatchdayResult } from "@/lib/scoring/assemble";
-import { signed } from "@/lib/ui/evaluation";
-import { PHASES, phaseIndex, type Phase } from "@/lib/ui/next-step";
+import { FullscreenKeys } from "@/components/FullscreenToggle";
+import type { NeighborLink } from "@/lib/matchday/load";
 import { RetroButton } from "./RetroOverlay";
 import { TurnChip } from "./TurnScope";
 
 /**
- * Schmale Kopfzeile der Spieltagsseite (höchstens 56 px): Spieltag, Phase mit Fortschritt,
- * Stand Bent : Björn, wer am Zug ist, Deadline.
+ * Schmale Kopfzeile der Spieltagsseite: Navigation ‹ ST 12 | Spieltag 13 | ST 14 ›, wer am
+ * Zug ist und bis zum ersten Anstoß die Deadline.
  */
 export function MatchdayBar({
   number,
-  phase,
-  r,
+  prev,
+  next,
   deadline,
   now,
+  started,
   retro,
   tools,
 }: {
   number: number;
-  phase: Phase;
-  r: MatchdayResult;
+  prev: NeighborLink | null;
+  next: NeighborLink | null;
   deadline: string | null;
   now: number;
+  started: boolean;
   retro: boolean;
-  /** nur für Bent, z. B. „Ligaweit eintragen“ */
   tools?: ReactNode;
 }) {
-  const started = phase === "laeuft" || phase === "auswertung" || phase === "abgeschlossen";
-  const closed = phase === "abgeschlossen";
-  const current = phaseIndex(phase);
+  const side = (l: NeighborLink | null, dir: "prev" | "next") => {
+    if (!l) return <span className={`md-nav-link is-${dir} is-none`} aria-hidden="true" />;
+    const text = dir === "prev" ? `‹ ST ${l.number}` : `ST ${l.number} ›`;
+    return l.enabled ? (
+      <Link className={`md-nav-link is-${dir}`} href={`/spieltag/${l.number}`} aria-label={`Spieltag ${l.number}`}>
+        {text}
+      </Link>
+    ) : (
+      <span className={`md-nav-link is-${dir} is-disabled`} aria-disabled="true" title="Noch keine Thesen">
+        {text}
+      </span>
+    );
+  };
   return (
     <header className="md-bar">
-      <span className="md-bar-title">Spieltag {number}</span>
-      <span className="md-phase" aria-label={`Stand: ${PHASES[current].label}, Schritt ${current + 1} von ${PHASES.length}`}>
-        <span className="md-phase-dots" aria-hidden="true">
-          {PHASES.map((p, i) => (
-            <span key={p.key} className={i < current ? "is-done" : i === current ? "is-current" : undefined} title={p.label} />
-          ))}
+      <nav className="md-nav" aria-label="Spieltage">
+        {side(prev, "prev")}
+        <span className="md-nav-sep" aria-hidden="true" />
+        <span className="md-bar-title" aria-current="page">
+          Spieltag {number}
         </span>
-        <span className="md-phase-label">{PHASES[current].label}</span>
-      </span>
-      <span className="md-score" aria-label={started ? `Stand Bent ${r.bent.total}, Björn ${r.bjoern.total}` : "Noch kein Stand"}>
-        <span className={`md-score-name name-bent${closed && r.winner === "bent" ? " is-winner" : ""}`}>Bent</span>
-        <strong>{started ? `${signed(r.bent.total)} : ${signed(r.bjoern.total)}` : "– : –"}</strong>
-        <span className={`md-score-name name-bjoern${closed && r.winner === "bjoern" ? " is-winner" : ""}`}>Björn</span>
-        {started && <small>{closed ? "final" : "vorläufig"}</small>}
-      </span>
+        <span className="md-nav-sep" aria-hidden="true" />
+        {side(next, "next")}
+      </nav>
       <TurnChip />
       <span className="md-bar-end">
         {tools}
         {retro && <RetroButton />}
         {deadline && !started && (
-          <span className="md-deadline" title={`Erster Anstoß ${formatKickoff(deadline)}`}>
+          <span className="md-deadline">
             <Countdown deadline={deadline} now={now} />
           </span>
         )}
-        {deadline && started && !closed && <span className="md-deadline faint">Anstoß war {formatKickoff(deadline)}</span>}
-        <FullscreenToggle />
+        <FullscreenKeys />
       </span>
     </header>
   );

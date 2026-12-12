@@ -26,7 +26,7 @@ export default function StatsPage({ searchParams }: PageProps<"/statistik">) {
   );
 }
 
-const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "±0");
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 const avg = (n: number) => n.toLocaleString("de-DE", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 const FIELD_LABEL: Record<ThesisField, string> = { plus_minus_3: "+/−3", minus_plus_3: "−/+3", plus_1: "+1", minus_1: "−1", frage: "?-Feld" };
 const pieceName = (p: string) => p.charAt(0) + p.slice(1).toLowerCase();
@@ -69,7 +69,8 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/statistik">["
     }
   }
 
-  const running = s.perMatchday.find((m) => m.provisional);
+  // Laufende Spieltage erscheinen erst nach dem Abschließen
+  const days = s.perMatchday.filter((m) => !m.provisional);
   const leaderText = (m: "bent" | "bjoern") =>
     s.leader === m ? "FÜHRT" : s.leader === null ? "GLEICHSTAND" : `−${s.lead}`;
 
@@ -103,11 +104,6 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/statistik">["
           </span>
         </div>
       </div>
-      {running && (
-        <p className="provisional-note">
-          ST {String(running.number).padStart(2, "0")} läuft: Bent {signed(running.bent)} · Björn {signed(running.bjoern)}. Vorläufig, zählt erst nach dem Abschluss.
-        </p>
-      )}
 
       <section className="panel stats-panel">
         <div className="stats-head">
@@ -115,14 +111,9 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/statistik">["
           <span className="legend">
             <span className="legend-swatch sw-bent" /> Bent
             <span className="legend-swatch sw-bjoern" /> Björn
-            {running && (
-              <>
-                <span className="legend-swatch sw-prov" /> vorläufig
-              </>
-            )}
           </span>
         </div>
-        <PointsChart days={s.perMatchday} />
+        <PointsChart days={days} />
         <details className="table-toggle">
           <summary>Als Tabelle</summary>
           <div className="stats-table-wrap">
@@ -136,12 +127,12 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/statistik">["
                 </tr>
               </thead>
               <tbody>
-                {s.perMatchday.map((d) => (
+                {days.map((d) => (
                   <tr key={d.number}>
-                    <th scope="row">ST {String(d.number).padStart(2, "0")}{d.provisional ? " (vorläufig)" : ""}</th>
+                    <th scope="row">ST {String(d.number).padStart(2, "0")}</th>
                     <td className="num">{signed(d.bent)}</td>
                     <td className="num">{signed(d.bjoern)}</td>
-                    <td>{d.provisional ? "–" : d.winner === "bent" ? "Bent" : d.winner === "bjoern" ? "Björn" : "unentschieden"}</td>
+                    <td>{d.winner === "bent" ? "Bent" : d.winner === "bjoern" ? "Björn" : "unentschieden"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -243,7 +234,7 @@ function CompareRow({ label, v, strong }: { label: string; v: { bent: number; bj
   );
 }
 
-/** Balken pro Spieltag für beide; Nulllinie, negative Werte nach unten, vorläufige blass */
+/** Balken pro Spieltag für beide; Nulllinie, negative Werte nach unten */
 function PointsChart({ days }: { days: MatchdayPoints[] }) {
   if (days.length === 0) return <p className="faint">Noch kein abgeschlossener Spieltag.</p>;
   const H = 180;
@@ -251,15 +242,15 @@ function PointsChart({ days }: { days: MatchdayPoints[] }) {
   const min = Math.min(0, ...days.flatMap((d) => [d.bent, d.bjoern]));
   const span = max - min;
   const zero = (max / span) * H;
-  const bar = (v: number, who: "bent" | "bjoern", prov: boolean, n: number) => {
+  const bar = (v: number, who: "bent" | "bjoern", n: number) => {
     const h = Math.max(2, (Math.abs(v) / span) * H);
     const top = v >= 0 ? zero - h : zero;
     return (
-      <div className="chart-col" title={`ST ${n} · ${who === "bent" ? "Bent" : "Björn"} ${signed(v)}${prov ? " (vorläufig)" : ""}`}>
+      <div className="chart-col" title={`ST ${n} · ${who === "bent" ? "Bent" : "Björn"} ${signed(v)}`}>
         <span className="chart-val" style={{ top: v >= 0 ? top - 18 : top + h + 2 }}>
           {signed(v)}
         </span>
-        <div className={`chart-bar bar-${who} ${prov ? "is-prov" : ""} ${v < 0 ? "is-neg" : ""}`} style={{ top, height: h }} />
+        <div className={`chart-bar bar-${who} ${v < 0 ? "is-neg" : ""}`} style={{ top, height: h }} />
       </div>
     );
   };
@@ -270,8 +261,8 @@ function PointsChart({ days }: { days: MatchdayPoints[] }) {
           <div className="chart-zero" style={{ top: zero + 18 }} />
           {days.map((d) => (
             <div key={d.number} className="chart-group" style={{ height: H }}>
-              {bar(d.bent, "bent", d.provisional, d.number)}
-              {bar(d.bjoern, "bjoern", d.provisional, d.number)}
+              {bar(d.bent, "bent", d.number)}
+              {bar(d.bjoern, "bjoern", d.number)}
             </div>
           ))}
         </div>
@@ -279,7 +270,6 @@ function PointsChart({ days }: { days: MatchdayPoints[] }) {
           {days.map((d) => (
             <span key={d.number}>
               ST {String(d.number).padStart(2, "0")}
-              {d.provisional ? " vorl." : ""}
             </span>
           ))}
         </div>

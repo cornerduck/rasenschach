@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { KnightCategory, QuestionValue } from "@/lib/scoring/types";
-import { pickCurrent, type CurrentRow } from "./current";
+import { pickDefault, type CurrentRow } from "./current";
 
 export interface ClubRow {
   id: number;
@@ -158,11 +158,13 @@ export async function currentMatchdayNumber(db: SupabaseClient, now = Date.now()
   const { data: mds } = await db.from("matchdays").select("id, number, closed_at").eq("season_id", season.id);
   if (!mds?.length) return null;
   const ids = mds.map((m) => m.id);
-  const [matches, picks] = await Promise.all([
+  const [matches, picks, theses] = await Promise.all([
     db.from("matches").select("matchday_id, kickoff, original_kickoff, is_finished").in("matchday_id", ids).limit(1000),
     db.from("thesis_picks").select("matchday_id").in("matchday_id", ids).limit(2000),
+    db.from("theses").select("matchday_id").in("matchday_id", ids).limit(2000),
   ]);
   const played = new Set((picks.data ?? []).map((p) => p.matchday_id));
+  const withTheses = new Set((theses.data ?? []).map((t) => t.matchday_id));
   const rows: CurrentRow[] = mds.map((m) => {
     const ms = (matches.data ?? []).filter((x) => x.matchday_id === m.id);
     return {
@@ -171,7 +173,36 @@ export async function currentMatchdayNumber(db: SupabaseClient, now = Date.now()
       played: played.has(m.id),
       kickoffs: ms.map((x) => Math.min(Date.parse(x.kickoff), Date.parse(x.original_kickoff ?? x.kickoff))),
       allFinished: ms.length > 0 && ms.every((x) => x.is_finished),
+      hasTheses: withTheses.has(m.id),
     };
   });
-  return pickCurrent(rows, now);
+  return pickDefault(rows, now);
+}
+
+export interface NeighborLink {
+  number: number;
+  /** false = Zukunft ohne Thesen: ausgegraut, nicht klickbar */
+  enabled: boolean;
+}
+
+/**
+ * Vorheriger und nächster Spieltag für die Navigation in der Kopfzeile. Anklickbar ist ein
+ * Spieltag, wenn er abgeschlossen ist, Thesen hat oder schon angepfiffen wurde.
+ */
+export async function loadNeighbors(db: SupabaseClient, seasonId: number, number: number, now = Date.now()): Promise<{ prev: NeighborLink | null; next: NeighborLink | null }> {
+  const { data: mds } = await db.from("matchdays").select("id, number, closed_at").eq("season_id", seasonId).in("number", [number - 1, number + 1]);
+  if (!mds?.length) return { prev: null, next: null };
+  const ids = mds.map((m) => m.id);
+  const [theses, matches] = await Promise.all([
+    db.from("theses").select("matchday_id").in("matchday_id", ids).limit(100),
+    db.from("matches").select("matchday_id, kickoff").in("matchday_id", ids).limit(100),
+  ]);
+  const withTheses = new Set((theses.data ?? []).map((t) => t.matchday_id));
+  const link = (n: number): NeighborLink | null => {
+    const m = mds.find((x) => x.number === n);
+    if (!m) return null;
+    const kicked = (matches.data ?? []).some((x) => x.matchday_id === m.id && Date.parse(x.kickoff) <= now);
+    return { number: n, enabled: !!m.closed_at || withTheses.has(m.id) || kicked };
+  };
+  return { prev: link(number - 1), next: link(number + 1) };
 }

@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import type { KnightCategory, Piece } from "@/lib/scoring/types";
+import { cardName, nameSizeClass } from "@/lib/ui/board-text";
 import { PIECE_NAME } from "@/lib/ui/pieces";
 import { Jersey } from "./Jersey";
 import { PieceInfo } from "./PieceInfo";
@@ -82,7 +83,7 @@ export function PlayerCard({
       </div>
       <div className="pcard-strip">
         <div className="pcard-strip-main">
-          <span className="pcard-name">{name}</span>
+          <span className={`pcard-name${nameSizeClass(cardName(name))}`}>{cardName(name)}</span>
           <span className="pcard-meta">
             {logo}
             {clubCode && <span>{clubCode}</span>}

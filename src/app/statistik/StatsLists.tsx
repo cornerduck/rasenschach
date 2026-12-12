@@ -8,7 +8,7 @@ import { PIECE_LABEL, PIECE_ORDER } from "@/lib/ui/pieces";
 
 type Manager = "bent" | "bjoern";
 const NAME: Record<Manager, string> = { bent: "Bent", bjoern: "Björn" };
-const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "±0");
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
 export interface PlayerLabel {
   name: string;

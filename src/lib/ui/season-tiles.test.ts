@@ -42,8 +42,8 @@ describe("Saison-Kacheln", () => {
   it("gewertet mit Sieger", () => {
     expect(by(8)).toMatchObject({ kind: "gewertet", badge: "SIEG BENT", badgeColor: "bent", points: { bent: 14, bjoern: 10, winner: "bent" } });
   });
-  it("laufend mit vorläufigen Punkten, ohne Sieger", () => {
-    expect(by(9)).toMatchObject({ kind: "laufend", badge: "LÄUFT", points: { bent: 5, bjoern: 7, winner: null } });
+  it("laufend ohne Punkte (die gibt es erst nach dem Abschließen)", () => {
+    expect(by(9)).toMatchObject({ kind: "laufend", badge: "LÄUFT", points: null });
   });
   it("aktueller Draft mit Zug", () => {
     expect(by(10)).toMatchObject({ kind: "aktuell", badge: "LIVE", hint: "Thesen-Draft 3/10 · Bent am Zug" });

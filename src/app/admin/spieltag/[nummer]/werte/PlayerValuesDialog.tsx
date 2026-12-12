@@ -11,7 +11,7 @@ import {
 import { createPortal } from "react-dom";
 import type { ValueModel, Weekly } from "@/lib/matchday/value-editor";
 import { formatNumber, parseNumber } from "@/lib/ui/evaluation";
-import { savePlayerValues } from "../actions";
+import { savePlayerValues } from "@/app/spieltag/[nummer]/actions";
 
 /**
  * Nur für Bent: Spielerkarte anklickbar. Öffnet ein kleines Fenster mit genau den Feldern

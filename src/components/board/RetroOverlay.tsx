@@ -6,7 +6,7 @@ import type { Retro } from "@/lib/matchday/retro";
 type Manager = "bent" | "bjoern";
 const NAME: Record<Manager, string> = { bent: "Bent", bjoern: "Björn" };
 const OPEN_EVENT = "rasenschach:rueckblick";
-const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "±0");
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
 export interface RetroPlayerView {
   owner: Manager;
@@ -42,39 +42,22 @@ export function RetroButton() {
 }
 
 /**
- * Rückblick nach dem Abschließen: erscheint einmal pro Gerät von selbst, danach über den
- * Knopf „Rückblick“ in der Kopfzeile. „Als Bild speichern“ lädt die Karte als PNG herunter.
+ * Rückblick nach dem Abschließen: öffnet über den Knopf „Rückblick“ in der Kopfzeile. „Als Bild speichern“ lädt die Karte als PNG herunter.
  */
 export function RetroOverlay({ view }: { view: RetroView }) {
-  const key = `rueckblick-gesehen-${view.matchdayId}`;
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const card = useRef<HTMLDivElement>(null);
 
+  // Öffnet nur über den Knopf „Rückblick“, nicht mehr von selbst
   useEffect(() => {
     const show = () => setOpen(true);
     window.addEventListener(OPEN_EVENT, show);
-    let auto: ReturnType<typeof setTimeout> | undefined;
-    try {
-      if (!localStorage.getItem(key)) auto = setTimeout(show, 0);
-    } catch {
-      /* ohne Speicher einfach nicht automatisch öffnen */
-    }
-    return () => {
-      window.removeEventListener(OPEN_EVENT, show);
-      if (auto) clearTimeout(auto);
-    };
-  }, [key]);
+    return () => window.removeEventListener(OPEN_EVENT, show);
+  }, []);
 
-  const close = () => {
-    setOpen(false);
-    try {
-      localStorage.setItem(key, "1");
-    } catch {
-      /* egal */
-    }
-  };
+  const close = () => setOpen(false);
 
   useEffect(() => {
     if (!open) return;

@@ -57,7 +57,8 @@ export function seasonTiles(results: MatchdayResult[]): Tile[] {
         kind: "laufend",
         badge: r.status === "laeuft" ? "LÄUFT" : "AUSWERTUNG",
         badgeColor: "amber",
-        points: { ...pts, winner: null },
+        // Punkte erst nach dem Abschließen
+        points: null,
         hint: null,
       };
     }

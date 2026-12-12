@@ -52,6 +52,11 @@ export function ThesisResolver({ thesisId, outcome, locked }: { thesisId: number
     <span className="seg">
       {btn(true, "Eingetroffen")}
       {btn(false, "Nicht eingetroffen")}
+      {outcome !== null && (
+        <button type="button" className="seg-btn" title="zurück auf offen" aria-label="zurück auf offen" disabled={pending || locked} onClick={() => run(() => setThesisOutcome(thesisId, null))}>
+          ↺
+        </button>
+      )}
       <ErrorText error={error} />
     </span>
   );

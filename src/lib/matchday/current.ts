@@ -6,6 +6,18 @@ export interface CurrentRow {
   /** Anstoßzeiten (ms) aller Spiele, jeweils die frühere von aktueller und ursprünglicher Zeit */
   kickoffs: number[];
   allFinished: boolean;
+  /** Bent hat schon Thesen eingetragen */
+  hasTheses?: boolean;
+}
+
+/**
+ * Spieltag, den die Hauptansicht standardmäßig zeigt: der höchste mit eingetragenen Thesen.
+ * Ein Spieltag bleibt also stehen (auch abgeschlossen mit Endstand), bis Bent für den nächsten
+ * Thesen einträgt. Ohne Thesen irgendwo wie pickCurrent.
+ */
+export function pickDefault(rows: CurrentRow[], now: number): number | null {
+  const withTheses = rows.filter((r) => r.hasTheses).map((r) => r.number);
+  return withTheses.length ? Math.max(...withTheses) : pickCurrent(rows, now);
 }
 
 /**

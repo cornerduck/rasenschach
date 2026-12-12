@@ -19,6 +19,7 @@ import { signed } from "@/lib/ui/evaluation";
 import { FOTMOB_FIXTURES_URL, evaluationProgress, fixtureLabel, progressText } from "@/lib/ui/evaluation-progress";
 import { PIECE_LABEL } from "@/lib/ui/pieces";
 import { QUESTION_LABELS } from "@/lib/ui/prep-labels";
+import { AdminBoard } from "./AdminBoard";
 import { LeagueEditor, StatInput, ThesisResolver, WeeklySelect } from "./WerteForms";
 
 export const metadata: Metadata = { title: "Werte eintragen · Rasenschach" };
@@ -126,6 +127,8 @@ async function ValuesContent({ params }: { params: PageProps<"/admin/spieltag/[n
           </p>
         </section>
 
+        <AdminBoard ctx={ctx} ev={ev} editor={editor} locked={closed} />
+
         <div className="values-layout">
           <section className="panel values-theses">
             <div className="values-head">
@@ -135,7 +138,7 @@ async function ValuesContent({ params }: { params: PageProps<"/admin/spieltag/[n
               </span>
             </div>
             <p className="stat-input-hint" style={{ margin: 0 }}>
-              Deine Auflösung gilt sofort. Das geht auch direkt auf dem Spielfeld (✓ / ✗ an den Thesen).
+              Deine Auflösung gilt sofort. Die Hauptansicht zeigt Punkte und Ergebnisse erst nach dem Abschließen.
             </p>
             {theses.map((t) => {
               const info = ev.theses.get(t.thesisId);

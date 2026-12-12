@@ -49,7 +49,6 @@ async function SeasonOverview({ searchParams }: { searchParams: PageProps<"/sais
   const tiles = seasonTiles(results);
   const stats = seasonStats(results);
   const closed = stats.closedCount;
-  const running = stats.perMatchday.find((m) => m.provisional);
   const lead = leadText(stats.totals);
   const curve = cumulative(stats.perMatchday);
 
@@ -87,13 +86,7 @@ async function SeasonOverview({ searchParams }: { searchParams: PageProps<"/sais
             Siege <strong style={{ color: "var(--bent-light)" }}>Bent {stats.wins.bent}</strong> ·{" "}
             <strong style={{ color: "var(--bjoern-light)" }}>Björn {stats.wins.bjoern}</strong> · Unentschieden {stats.draws}
           </span>
-          {running ? (
-            <span className="muted">
-              ST {String(running.number).padStart(2, "0")} läuft (vorläufig, zählt noch nicht): Bent {signed(running.bent)} · Björn {signed(running.bjoern)}
-            </span>
-          ) : (
-            <span className="muted">Gesamtstand aus abgeschlossenen Spieltagen</span>
-          )}
+          <span className="muted">Gesamtstand aus abgeschlossenen Spieltagen</span>
           <Link href={season.is_archived ? `/statistik?saison=${season.start_year}` : "/statistik"}>Zur Statistik</Link>
         </div>
         {curve.length > 1 && <StandingChart points={curve} />}

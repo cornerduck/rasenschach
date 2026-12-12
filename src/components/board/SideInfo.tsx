@@ -1,5 +1,6 @@
 import { ClubLogo } from "@/components/ClubLogo";
 import { formatKickoff, type MatchRow } from "@/lib/matchday/load";
+import { shortKickoff } from "@/lib/ui/board-text";
 import type { TableRow } from "@/lib/table/league-table";
 import type { TableClub } from "@/lib/table/load";
 import { clubLogo } from "@/lib/ui/club";
@@ -20,8 +21,8 @@ export function Fixtures({ matches, now }: { matches: MatchRow[]; now: number })
               <ClubLogo club={clubLogo(m.home)} size={18} decorative fallback="dot" />
               {m.home.code}
             </span>
-            <span className={`fx-score${live ? " is-live" : ""}${hasScore ? "" : " is-time"}`} title={live ? "läuft" : undefined}>
-              {hasScore ? `${m.home_goals}:${m.away_goals}` : formatKickoff(m.kickoff).replace(/^\w+\.,\s*/, "")}
+            <span className={`fx-score${live ? " is-live" : ""}${hasScore ? "" : " is-time"}`} title={live ? "läuft" : formatKickoff(m.kickoff)}>
+              {hasScore ? `${m.home_goals}:${m.away_goals}` : shortKickoff(m.kickoff)}
             </span>
             <span className="fx-team fx-away">
               {m.away.code}

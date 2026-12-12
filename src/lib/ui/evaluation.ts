@@ -92,7 +92,7 @@ export function leagueUnit(key: string): string {
 /** Erlaubte stat_values-Schlüssel für Handeingaben */
 export const EDITABLE_STATS = new Set([...Object.keys(STAT_FIELDS)]);
 
-export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "±0");
+export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
 /** "12,4" → 12.4; leer → null; ungültig → NaN */
 export function parseNumber(s: string): number | null {
