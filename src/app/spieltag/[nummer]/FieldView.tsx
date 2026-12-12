@@ -109,7 +109,7 @@ export function FieldView({
           </strong>
           <span className="name-bjoern">Björn</span>
         </span>
-        <span className={`mid-result${r.winner ? ` c-${r.winner}` : ""}`}>{r.winner ? `Sieg ${NAME[r.winner]}` : "Unentschieden"}</span>
+        <span className={`mid-result${r.winner ? ` c-${r.winner}` : ""}`}>· {r.winner ? `Sieg ${NAME[r.winner]}` : "Unentschieden"}</span>
       </span>
       <span />
     </>

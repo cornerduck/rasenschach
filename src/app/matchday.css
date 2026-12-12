@@ -193,7 +193,10 @@ a.md-nav-link:hover { color: var(--text); }
     calc((100cqw - 4 * var(--gap) - 2 * var(--pad)) / 5 * 4 / 3)
   );
   /* breiter als 3:4, wenn Platz ist: das Brett nutzt die Breite, das Bild wird oben ausgerichtet beschnitten */
-  --card-w: min(calc((100cqw - 4 * var(--gap) - 2 * var(--pad)) / 5), calc(var(--card-h) * 1.2));
+  /* Bilder sind quadratisch: Bildfläche (Karte minus Namensstreifen) höchstens leicht breiter als hoch,
+     oben ausgerichtet, damit Kopf und Schultern immer ganz zu sehen sind */
+  --strip-h: 46px;
+  --card-w: min(calc((100cqw - 4 * var(--gap) - 2 * var(--pad)) / 5), calc((var(--card-h) - var(--strip-h)) * 1.12));
   display: grid;
   grid-template-rows: var(--card-h) var(--pawn-h) var(--mid-h) var(--pawn-h) var(--card-h);
   gap: var(--gap);
@@ -292,6 +295,8 @@ a.md-nav-link:hover { color: var(--text); }
 .pcard-info .piece-info { margin: 0; width: 24px; height: 24px; background: rgb(11 13 12 / 0.72); border-color: rgb(255 255 255 / 0.7); font-size: 13px; }
 .pcard-strip {
   flex: none;
+  min-height: var(--strip-h, 46px);
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -716,11 +721,11 @@ html:fullscreen .pcard-pts { font-size: 26px; }
 }
 
 /* ---------- Endstand in der Mittelzeile (nach dem Abschließen) ---------- */
-.chess:has(.mid-final) { --mid-h: 68px; }
-.mid-final { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1; }
-.mid-score { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; }
-.mid-score > span { font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: 0.04em; text-transform: uppercase; }
-.mid-score strong { font-family: var(--font-display); font-weight: 800; font-size: 38px; }
+/* gleiche schmale Mittelzeile wie bei offenen Spieltagen, alles in einer Zeile */
+.mid-final { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; line-height: 1; }
+.mid-score { display: flex; align-items: baseline; gap: 10px; }
+.mid-score > span { font-family: var(--font-display); font-weight: 800; font-size: 18px; letter-spacing: 0.06em; text-transform: uppercase; }
+.mid-score strong { font-family: var(--font-display); font-weight: 800; font-size: 28px; }
 .mid-result { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: var(--text-muted); }
 
 /* ---------- Karten und Bauern anklickbar ---------- */
