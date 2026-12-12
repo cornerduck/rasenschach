@@ -47,6 +47,20 @@ export async function saveTheses(
   });
 }
 
+const EDIT_HINT = "Die Datenbank kennt das Bearbeiten noch nicht. Bitte zuerst die Migration 20261212120000_thesen_bearbeiten.sql ausführen.";
+
+/** Nur Bent: Text, Nummer und Spiel einer These ändern, auch wenn sie schon gesetzt oder aufgelöst ist */
+export async function editThesis(thesisId: number, input: { text: string; matchId: number | null; sortOrder: number }): Promise<ActionResult> {
+  const res = await rpc("edit_thesis", { p_thesis_id: thesisId, p_text: input.text, p_match_id: input.matchId, p_sort_order: input.sortOrder });
+  return !res.ok && /edit_thesis/.test(res.error) ? { ok: false, error: EDIT_HINT } : res;
+}
+
+/** Nur Bent: eine noch nicht gesetzte These durch eine neue ersetzen (gleiche Nummer, ohne Auflösung) */
+export async function replaceThesis(thesisId: number, input: { text: string; matchId: number | null }): Promise<ActionResult> {
+  const res = await rpc("replace_thesis", { p_thesis_id: thesisId, p_text: input.text, p_match_id: input.matchId });
+  return !res.ok && /replace_thesis/.test(res.error) ? { ok: false, error: EDIT_HINT } : res;
+}
+
 export async function spinWheel(matchdayId: number, wheel: "frage" | "springer"): Promise<PrepResult> {
   return prepRpc(wheel === "frage" ? "spin_question_wheel" : "spin_knight_wheel", { p_matchday_id: matchdayId });
 }

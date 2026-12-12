@@ -569,6 +569,52 @@ textarea.input {
 .thesis-move .btn {
   padding: 6px 10px;
 }
+/* Thesen nachträglich bearbeiten (Admin-Liste) */
+.thesis-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.thesis-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+.thesis-status:empty {
+  display: none;
+}
+.thesis-outcome,
+.thesis-picked {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--text-muted);
+}
+.thesis-outcome-yes {
+  border-color: var(--bent);
+  color: var(--bent-light);
+}
+.thesis-outcome-no {
+  border-color: var(--bjoern);
+  color: var(--bjoern-light);
+}
+.thesis-actions {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.thesis-actions .btn {
+  padding: 4px 8px;
+  font-size: 13px;
+}
+.thesis-item-editing textarea {
+  resize: vertical;
+  min-height: 56px;
+  font: inherit;
+}
 .select-found {
   border-color: var(--bent);
 }

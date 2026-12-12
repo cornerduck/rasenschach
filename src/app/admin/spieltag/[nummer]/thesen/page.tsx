@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { MatchdayLive } from "@/components/MatchdayLive";
 import { ClubLogo } from "@/components/ClubLogo";
 import { MatchdayHeader } from "@/components/MatchdayHeader";
@@ -10,7 +10,10 @@ import { formatKickoff, loadMatchday, type MatchdayContext } from "@/lib/matchda
 import { getMe, requireAdmin } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import type { DraftThesis } from "@/lib/theses/parse";
+import { THESIS_FIELD_LABELS } from "@/lib/scoring/theses";
+import type { ThesisField } from "@/lib/scoring/types";
 import { ThesesEditor } from "./ThesesEditor";
+import { ThesisItem, type EditableThesis } from "./ThesisItem";
 
 export const metadata: Metadata = { title: "Thesen · Rasenschach" };
 
@@ -37,6 +40,25 @@ async function ThesesContent({ params }: { params: PageProps<"/admin/spieltag/[n
   const clubs = new Map<number, { id: number; code: string; name: string; shortName: string }>();
   for (const m of ctx.matches) for (const c of [m.home, m.away]) clubs.set(c.id, { id: c.id, code: c.code, name: c.name, shortName: c.short_name });
 
+  // Für das nachträgliche Bearbeiten: Auswertung und wo die These liegt
+  const editInfo = new Map<number, { outcome: boolean | null; pickedLabel: string | null }>();
+  if (!editable && ctx.theses.length > 0) {
+    const ids = ctx.theses.map((t) => t.id);
+    const [outcomes, picks] = await Promise.all([
+      db.from("theses").select("id, outcome").in("id", ids),
+      db.from("thesis_picks").select("thesis_id, manager, field").in("thesis_id", ids),
+    ]);
+    const pickBy = new Map((picks.data ?? []).map((p) => [p.thesis_id as number, p as { manager: "bent" | "bjoern"; field: ThesisField }]));
+    for (const o of outcomes.data ?? []) {
+      const p = pickBy.get(o.id as number);
+      editInfo.set(o.id as number, {
+        outcome: (o.outcome as boolean | null) ?? null,
+        pickedLabel: p ? `bei ${p.manager === "bent" ? "Bent" : "Björn"} auf ${THESIS_FIELD_LABELS[p.field]}` : null,
+      });
+    }
+  }
+  const matchOptions = ctx.matches.map((m) => ({ id: m.id, label: matchLabel(m) }));
+
   const initial: DraftThesis[] = ctx.theses.map((t) => ({ text: t.text, kind: t.kind, matchId: t.match_id, matchSource: null }));
 
   return (
@@ -62,14 +84,24 @@ async function ThesesContent({ params }: { params: PageProps<"/admin/spieltag/[n
             initial={initial}
           />
         ) : (
-          <ThesesReadOnly ctx={ctx} isAdmin={!!me?.isAdmin} />
+          <ThesesReadOnly ctx={ctx} isAdmin={!!me?.isAdmin} editInfo={editInfo} matchOptions={matchOptions} />
         )}
       </main>
     </>
   );
 }
 
-function ThesesReadOnly({ ctx, isAdmin }: { ctx: MatchdayContext; isAdmin: boolean }) {
+function ThesesReadOnly({
+  ctx,
+  isAdmin,
+  editInfo,
+  matchOptions,
+}: {
+  ctx: MatchdayContext;
+  isAdmin: boolean;
+  editInfo: Map<number, { outcome: boolean | null; pickedLabel: string | null }>;
+  matchOptions: { id: number; label: string }[];
+}) {
   if (ctx.theses.length === 0) {
     return (
       <div className="panel">
@@ -80,40 +112,56 @@ function ThesesReadOnly({ ctx, isAdmin }: { ctx: MatchdayContext; isAdmin: boole
     );
   }
   const matchById = new Map(ctx.matches.map((m) => [m.id, m]));
+  const row = (t: MatchdayContext["theses"][number], content: ReactNode) => {
+    if (!isAdmin) {
+      return (
+        <li key={t.id}>
+          <span className="thesis-no">{t.sort_order}</span>
+          {content}
+        </li>
+      );
+    }
+    const info = editInfo.get(t.id);
+    const thesis: EditableThesis = {
+      id: t.id,
+      sortOrder: t.sort_order,
+      text: t.text,
+      matchId: t.match_id,
+      outcome: info?.outcome ?? null,
+      pickedLabel: info?.pickedLabel ?? null,
+    };
+    // key mit Inhalt, damit die Zeile nach einer Änderung frisch startet
+    return (
+      <ThesisItem key={`${t.id}-${t.sort_order}-${t.match_id}-${t.text}`} thesis={thesis} matches={matchOptions}>
+        {content}
+      </ThesisItem>
+    );
+  };
   const day = ctx.theses.filter((t) => t.kind === "spieltag");
   const game = ctx.theses.filter((t) => t.kind === "spiel");
   return (
     <div className="theses-layout">
       <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <h2 className="panel-title">Spieltagsthesen</h2>
-        <ol className="thesis-list">
-          {day.map((t) => (
-            <li key={t.id}>
-              <span className="thesis-no">{t.sort_order}</span>
-              {t.text}
-            </li>
-          ))}
-        </ol>
+        <ol className="thesis-list">{day.map((t) => row(t, <span>{t.text}</span>))}</ol>
       </section>
       <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <h2 className="panel-title">Thesen zu den Spielen</h2>
         <ol className="thesis-list">
           {game.map((t) => {
             const m = t.match_id ? matchById.get(t.match_id) : null;
-            return (
-              <li key={t.id}>
-                <span className="thesis-no">{t.sort_order}</span>
-                <span>
-                  {m && (
-                    <span className="label-small muted with-logo" style={{ display: "flex" }}>
-                      <ClubLogo club={clubLogo(m.home)} size={14} decorative fallback="dot" />
-                      {m.home.code} – {m.away.code}
-                      <ClubLogo club={clubLogo(m.away)} size={14} decorative fallback="dot" />
-                    </span>
-                  )}
-                  {t.text}
-                </span>
-              </li>
+            return row(
+              t,
+              <span>
+                {m && (
+                  <span className="label-small muted with-logo" style={{ display: "flex" }}>
+                    <ClubLogo club={clubLogo(m.home)} size={14} decorative fallback="dot" />
+                    {m.home.code} – {m.away.code}
+                    <ClubLogo club={clubLogo(m.away)} size={14} decorative fallback="dot" />
+                  </span>
+                )}
+                {t.text}
+              </span>,
             );
           })}
         </ol>
