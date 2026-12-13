@@ -62,6 +62,7 @@ export function AdminBoard({ ctx, ev, editor, locked }: { ctx: MatchdayContext; 
               subtitle={`${NAME[m]} · ${PIECE_LABEL[p.piece]}${info?.club ? ` · ${info.club.name}` : ""}`}
               values={values.values}
               weekly={values.weekly}
+              notPlayed={values.notPlayed}
               points={signed(p.score.points)}
               locked={locked}
             >

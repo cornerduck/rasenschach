@@ -65,6 +65,27 @@ export function ThesisResolver({ thesisId, outcome, locked }: { thesisId: number
 // ---------------------------------------------------------------------------
 
 
+/** Schalter „Nicht eingesetzt“: speichert 0 Minuten bzw. löscht sie wieder (dann gilt der Spieler als eingesetzt) */
+export function NotPlayedToggle({ matchdayId, playerId, on, locked }: { matchdayId: number; playerId: number; on: boolean; locked: boolean }) {
+  const { pending, error, run } = useAction();
+  return (
+    <span className="notplayed">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        className={`sd-switch ${on ? "is-on" : ""}`}
+        disabled={pending || locked}
+        onClick={() => run(() => setStatValue(matchdayId, playerId, "minutes_played", on ? null : 0))}
+      >
+        <span className="sd-knob" aria-hidden="true" />
+        Nicht eingesetzt
+      </button>
+      <ErrorText error={error} />
+    </span>
+  );
+}
+
 /** Ein Wert: automatisch (falls vorhanden) plus Eingabefeld zum Überschreiben. Speichert beim Verlassen des Feldes. */
 export function StatInput({ matchdayId, playerId, v, locked }: { matchdayId: number; playerId: number; v: ValueModel; locked: boolean }) {
   const { pending, error, setError, run } = useAction();

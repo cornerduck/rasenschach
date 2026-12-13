@@ -794,3 +794,12 @@ html:fullscreen .pcard-name.is-xlong { font-size: 13.5px; }
   .admin-board-row { overflow-x: auto; grid-template-columns: repeat(5, 140px); }
   .admin-board-cards { height: 190px; }
 }
+
+/* Schalter „Nicht eingesetzt“: die anderen Felder ausgegraut */
+.vd-notplayed { margin-bottom: 12px; }
+.notplayed { display: flex; flex-direction: column; gap: 4px; flex-basis: 100%; }
+.notplayed .sd-switch, .vd-notplayed { align-self: flex-start; }
+.vd-fields.is-off .vd-field,
+.value-inputs.is-off > :not(.notplayed) { opacity: 0.3; pointer-events: none; }
+.vd-fields.is-off .vd-field.is-missing .input,
+.value-inputs.is-off .stat-input.is-missing .input { border-color: var(--input); }

@@ -28,6 +28,8 @@ export type Weekly = "keins" | "team" | "spieler";
 export interface PlayerValues {
   values: ValueModel[];
   weekly: Weekly;
+  /** Schalter „Nicht eingesetzt“ (gespeichert als 0 Minuten) */
+  notPlayed: boolean;
 }
 
 export interface LeagueOption {
@@ -84,12 +86,15 @@ export async function loadValueEditor(db: SupabaseClient, ctx: MatchdayContext, 
   const picks = pickedPlayers(ev);
   const ids = picks.map((p) => p.playerId);
 
-  const [statsRes, ranksRes] = await Promise.all([
+  const [statsRes, ranksRes, seasonRes] = await Promise.all([
     ids.length
       ? db.from("stat_values").select("player_id, stat_key, value, source").eq("matchday_id", md.id).in("player_id", ids)
       : Promise.resolve({ data: [] as { player_id: number; stat_key: string; value: number; source: string }[] }),
     db.from("league_ranks").select("stat_key, rank, player_id, player_name, value").eq("matchday_id", md.id).order("rank"),
+    db.from("seasons").select("rules").eq("id", ctx.season.id).maybeSingle(),
   ]);
+  // Minuten als Zahl nur, wenn es eine Springer-Mindestzeit gibt; sonst reicht der Schalter
+  const springerMinMinutes = Number((seasonRes.data?.rules as { springer_mindestminuten?: number } | null)?.springer_mindestminuten ?? 0);
   const stats = (statsRes.data ?? []) as { player_id: number; stat_key: string; value: number; source: string }[];
   const statOf = (pid: number, key: string, manual: boolean) => {
     const rows = stats.filter((s) => s.player_id === pid && s.stat_key === key && (s.source === "manual") === manual);
@@ -111,7 +116,8 @@ export async function loadValueEditor(db: SupabaseClient, ctx: MatchdayContext, 
   const valuesFor = (p: PlayerResult): ValueModel[] => {
     const club = ev.players.get(p.playerId)?.club?.id ?? null;
     const required = requiredStatKeys(p.piece, md.knightCategory);
-    return statKeysFor(p.piece, md.knightCategory).map((key) => {
+    const keys = statKeysFor(p.piece, md.knightCategory).filter((k) => k !== "minutes_played" || (p.piece === "springer" && springerMinMinutes > 0));
+    return keys.map((key) => {
       const meta = statMeta(key);
       const auto = statOf(p.playerId, key, false);
       const manual = statOf(p.playerId, key, true);
@@ -133,7 +139,14 @@ export async function loadValueEditor(db: SupabaseClient, ctx: MatchdayContext, 
     return tow && Number(tow.value) > 0 ? "team" : "keins";
   };
 
-  const players = new Map<number, PlayerValues>(picks.map((p) => [p.playerId, { values: valuesFor(p), weekly: weeklyOf(p.playerId) }]));
+  const notPlayedOf = (pid: number): boolean => {
+    const m = statOf(pid, "minutes_played", true) ?? statOf(pid, "minutes_played", false);
+    return !!m && Number(m.value) === 0;
+  };
+
+  const players = new Map<number, PlayerValues>(
+    picks.map((p) => [p.playerId, { values: valuesFor(p), weekly: weeklyOf(p.playerId), notPlayed: notPlayedOf(p.playerId) }]),
+  );
 
   // Ligaweite Werte, die diese Woche gebraucht werden
   const keys = [...new Set(picks.flatMap((p) => leagueKeysFor(p.piece, md.knightCategory)))];

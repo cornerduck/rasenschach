@@ -26,6 +26,7 @@ export function EditablePlayer({
   subtitle,
   values,
   weekly,
+  notPlayed,
   points,
   locked,
 }: {
@@ -36,6 +37,7 @@ export function EditablePlayer({
   subtitle: string;
   values: ValueModel[];
   weekly: Weekly;
+  notPlayed: boolean;
   points: string;
   locked: boolean;
 }) {
@@ -72,6 +74,7 @@ export function EditablePlayer({
             subtitle={subtitle}
             values={values}
             weekly={weekly}
+            notPlayed={notPlayed}
             points={points}
             locked={locked}
             onClose={() => setOpen(false)}
@@ -96,6 +99,7 @@ function ValuesDialog({
   subtitle,
   values,
   weekly,
+  notPlayed,
   points,
   locked,
   onClose,
@@ -106,6 +110,7 @@ function ValuesDialog({
   subtitle: string;
   values: ValueModel[];
   weekly: Weekly;
+  notPlayed: boolean;
   points: string;
   locked: boolean;
   onClose: () => void;
@@ -119,6 +124,7 @@ function ValuesDialog({
     Object.fromEntries(values.map((v) => [v.key, shown(v)])),
   );
   const [week, setWeek] = useState<Weekly>(weekly);
+  const [np, setNp] = useState(notPlayed);
 
   useEffect(() => {
     const d = ref.current;
@@ -128,7 +134,8 @@ function ValuesDialog({
   const save = () => {
     setError(null);
     const changes: { key: string; value: number | null }[] = [];
-    for (const v of values) {
+    // Nicht eingesetzt: die anderen Felder zählen nicht, nur der Schalter wird gespeichert
+    for (const v of np ? [] : values) {
       const text = (texts[v.key] ?? "").trim();
       if (text === shown(v)) continue;
       const n = parseNumber(text);
@@ -142,7 +149,10 @@ function ValuesDialog({
         value: n !== null && v.auto !== null && n === v.auto ? null : n,
       });
     }
-    const weekChanged = week !== weekly;
+    if (np !== notPlayed && !changes.some((c) => c.key === "minutes_played")) {
+      changes.push({ key: "minutes_played", value: np ? 0 : null });
+    }
+    const weekChanged = !np && week !== weekly;
     if (!changes.length && !weekChanged) return onClose();
     startTransition(async () => {
       const res = await savePlayerValues(
@@ -184,7 +194,19 @@ function ValuesDialog({
             {points}
           </span>
         </header>
-        <div className="vd-fields">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={np}
+          className={`sd-switch vd-notplayed ${np ? "is-on" : ""}`}
+          disabled={locked || pending}
+          autoFocus={values.length === 0}
+          onClick={() => setNp((x) => !x)}
+        >
+          <span className="sd-knob" aria-hidden="true" />
+          Nicht eingesetzt
+        </button>
+        <div className={`vd-fields${np ? " is-off" : ""}`}>
           {values.map((v, i) => {
             const text = texts[v.key] ?? "";
             const isAuto =
@@ -227,10 +249,10 @@ function ValuesDialog({
                 <input
                   className="input"
                   inputMode={v.decimal ? "decimal" : "numeric"}
-                  autoFocus={i === 0}
+                  autoFocus={i === 0 && !np}
                   value={text}
                   placeholder={v.auto !== null ? formatNumber(v.auto) : "–"}
-                  disabled={locked || pending}
+                  disabled={locked || pending || np}
                   onChange={(e) =>
                     setTexts((t) => ({ ...t, [v.key]: e.target.value }))
                   }
@@ -267,7 +289,7 @@ function ValuesDialog({
             <select
               className="input"
               value={week}
-              disabled={locked || pending}
+              disabled={locked || pending || np}
               onChange={(e) => setWeek(e.target.value as Weekly)}
             >
               <option value="keins">nicht dabei</option>

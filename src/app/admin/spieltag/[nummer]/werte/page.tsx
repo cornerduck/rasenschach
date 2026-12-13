@@ -20,7 +20,7 @@ import { FOTMOB_FIXTURES_URL, evaluationProgress, fixtureLabel, progressText } f
 import { PIECE_LABEL } from "@/lib/ui/pieces";
 import { QUESTION_LABELS } from "@/lib/ui/prep-labels";
 import { AdminBoard } from "./AdminBoard";
-import { LeagueEditor, StatInput, ThesisResolver, WeeklySelect } from "./WerteForms";
+import { LeagueEditor, NotPlayedToggle, StatInput, ThesisResolver, WeeklySelect } from "./WerteForms";
 
 export const metadata: Metadata = { title: "Werte eintragen · Rasenschach" };
 
@@ -169,6 +169,8 @@ async function ValuesContent({ params }: { params: PageProps<"/admin/spieltag/[n
                   const info = ev.players.get(p.playerId);
                   const game = matchOf(info?.club?.id);
                   const open = p.missing?.length ?? 0;
+                  const pv = editor.players.get(p.playerId);
+                  const notPlayed = !!pv?.notPlayed;
                   return (
                     <div key={p.playerId} className={`value-row row-${p.manager}${open ? " is-incomplete" : ""}`}>
                       <div className="value-who">
@@ -184,11 +186,12 @@ async function ValuesContent({ params }: { params: PageProps<"/admin/spieltag/[n
                           </a>
                         )}
                       </div>
-                      <div className="value-inputs">
-                        {(editor.players.get(p.playerId)?.values ?? []).map((v) => (
-                          <StatInput key={v.key} matchdayId={md.id} playerId={p.playerId} v={v} locked={closed} />
+                      <div className={`value-inputs${notPlayed ? " is-off" : ""}`}>
+                        <NotPlayedToggle matchdayId={md.id} playerId={p.playerId} on={notPlayed} locked={closed} />
+                        {(pv?.values ?? []).map((v) => (
+                          <StatInput key={v.key} matchdayId={md.id} playerId={p.playerId} v={v} locked={closed || notPlayed} />
                         ))}
-                        <WeeklySelect matchdayId={md.id} playerId={p.playerId} value={editor.players.get(p.playerId)?.weekly ?? "keins"} locked={closed} />
+                        <WeeklySelect matchdayId={md.id} playerId={p.playerId} value={pv?.weekly ?? "keins"} locked={closed || notPlayed} />
                       </div>
                       <div className="value-points">
                         <span className="value-pts">{signed(p.score.points)}</span>
