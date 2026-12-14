@@ -3,19 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CloseMatchday } from "@/components/CloseMatchday";
-import { contextPhase, MatchdayHeader } from "@/components/MatchdayHeader";
+import { MatchdayHeader } from "@/components/MatchdayHeader";
 import { MatchdayLive } from "@/components/MatchdayLive";
 import { ResetMatchday } from "@/components/ResetMatchday";
 import { ResetPlayerDraft } from "@/components/ResetPlayerDraft";
-import { SingleDeviceToggle } from "@/components/SingleDeviceToggle";
 import { ResetPrep } from "@/components/ResetPrep";
+import { adminState } from "@/lib/matchday/admin-state";
 import { loadEvaluation } from "@/lib/matchday/evaluation";
-import { formatKickoff, loadMatchday } from "@/lib/matchday/load";
-import { KNIGHT_CATEGORIES } from "@/lib/scoring/players";
-import { createClient } from "@/lib/supabase/server";
-import { evaluationTodo, nextStep, stepHref } from "@/lib/ui/next-step";
-import { QUESTION_LABELS } from "@/lib/ui/prep-labels";
+import { loadAdminNavRows, loadMatchday } from "@/lib/matchday/load";
 import { requireAdmin } from "@/lib/session";
+import { createClient } from "@/lib/supabase/server";
+import { adminNavItems, adminNext } from "@/lib/ui/admin-next";
 
 export const metadata: Metadata = { title: "Spieltag verwalten · Rasenschach" };
 
@@ -27,137 +25,78 @@ export default function AdminMatchdayPage({ params }: PageProps<"/admin/spieltag
   );
 }
 
-const NAME = { bent: "Bent", bjoern: "Björn" } as const;
-
+/**
+ * Verwaltung eines Spieltags (zugleich Startseite des Admin-Bereichs): eine Karte „Als
+ * nächstes“ mit genau einem Hauptknopf je Phase, darunter die kurze Checkliste. Selten
+ * Gebrauchtes steckt in „⋯ Mehr“.
+ */
 async function Content({ params }: { params: PageProps<"/admin/spieltag/[nummer]">["params"] }) {
   await requireAdmin();
   const { nummer } = await params;
   const number = Number(nummer);
   if (!Number.isInteger(number)) notFound();
   const db = await createClient();
-  const ctx = await loadMatchday(db, number);
+  const [ctx, rows] = await Promise.all([loadMatchday(db, number), loadAdminNavRows(db)]);
   if (!ctx) notFound();
   const ev = await loadEvaluation(db, ctx);
   if (!ev) notFound();
-  const r = ev.result;
   const md = ctx.matchday;
-  const phase = contextPhase(ctx);
   const closed = !!md.closedAt;
-  const step = nextStep(r, { slot: "bent", isAdmin: true, singleDevice: md.singleDevice });
-  const todo = evaluationTodo(r);
-  const started = phase === "laeuft" || phase === "auswertung" || phase === "abgeschlossen";
-  const finished = ctx.matches.filter((m) => m.is_finished).length;
-  const row = (ok: boolean, text: string) => (
-    <li className={ok ? "is-ok" : "is-open"}>
-      <span aria-hidden="true">{ok ? "✓" : "○"}</span> {text}
-    </li>
-  );
+  const locked = adminNavItems(rows).find((i) => i.number === number)?.locked ?? false;
+  const state = adminState(ctx, ev, locked ? number - 1 : null);
+  const next = adminNext(state);
+  const a = next.action;
+  const openMatches = state.matchesTotal - state.matchesFinished;
 
   return (
     <>
       <MatchdayHeader number={number} step="uebersicht" ctx={ctx} />
       <MatchdayLive matchdayId={md.id} />
-      <main className="page">
-        <div>
-          <h1 className="page-title">Spieltag {number} verwalten</h1>
-          <span className="muted">
-            {ctx.deadline ? `Deadline ${formatKickoff(ctx.deadline)}` : "Noch kein Anstoß bekannt"}
-            {closed && " · abgeschlossen"}
-          </span>
-        </div>
-
-        <section className={`panel sd-panel${md.singleDevice ? " is-on" : ""}`} aria-label="Ein-Gerät-Modus">
-          <div className="sd-panel-text">
-            <h2 className="panel-title">Ein-Gerät-Modus: {md.singleDevice ? "an" : "aus"}</h2>
-            <p className="muted">
-              {md.singleDevice
-                ? "Ihr spielt an diesem Laptop. In der Hauptansicht drehst, ziehst und bestätigst du auch für Björn."
-                : "Jeder spielt an seinem eigenen Gerät. Einschalten, wenn ihr zusammen an einem Laptop sitzt."}
-            </p>
-          </div>
-          <SingleDeviceToggle matchdayId={md.id} on={md.singleDevice} isAdmin />
-        </section>
-
-        <section className={"current-card"} aria-label="Als Nächstes">
+      <main className="page admin-page">
+        <section className="current-card admin-next" aria-label="Als nächstes">
           <div className="current-main">
             <span className="label-small">ALS NÄCHSTES</span>
-            <h2 className="current-status">{step.status}</h2>
-            <p className="current-detail">{step.detail}</p>
+            <h1 className="current-status">{next.title}</h1>
+            <p className="current-detail">{next.detail}</p>
           </div>
           <div className="current-side">
-            {/* Knöpfe, die hier auf dieser Seite liegen, nicht als Link wiederholen */}
-            {step.action.path !== "admin" && (
-              <Link className={`btn ${step.action.primary ? "btn-primary" : "btn-secondary"} current-btn`} href={stepHref(number, step.action.path)}>
-                {step.action.label}
+            {a?.kind === "link" && (
+              <Link className="btn btn-primary current-btn" href={a.href}>
+                {a.label}
               </Link>
             )}
+            {a?.kind === "close" && <CloseMatchday matchdayId={md.id} closed={false} canClose force={a.force} openMatches={openMatches} big />}
+            {a?.kind === "reopen" && <CloseMatchday matchdayId={md.id} closed canClose big />}
           </div>
         </section>
 
-        <div className="admin-sections">
-          <section className="panel admin-section">
-            <h2 className="panel-title">1 · Vorbereitung</h2>
-            <ul className="checklist">
-              {row(ctx.theses.length === 12, `Thesen: ${ctx.theses.length} von 12`)}
+        <div className="admin-below">
+          {next.checklist.length > 0 && (
+            <ul className="admin-check" aria-label="Checkliste">
+              {next.checklist.map((c) => (
+                <li key={c.text} className={c.ok ? "is-ok" : "is-open"}>
+                  <span aria-hidden="true">{c.ok ? "✓" : "○"}</span> {c.text}
+                </li>
+              ))}
             </ul>
-            <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-              Räder, Münzwurf und Drafts laufen danach als Show in der Hauptansicht. Beide dürfen drehen und werfen, die Drafts starten von selbst.
-            </p>
-            <ul className="checklist">
-              {row(!!md.questionValue, `?-Feld: ${md.questionValue ? QUESTION_LABELS[md.questionValue] : "noch nicht gedreht"}`)}
-              {row(!!md.knightCategory, `Springer: ${md.knightCategory ? KNIGHT_CATEGORIES[md.knightCategory].label : "noch nicht gedreht"}`)}
-              {row(!!md.thesisStarter, `Münzwurf: ${md.thesisStarter ? `${NAME[md.thesisStarter]} beginnt` : "noch nicht geworfen"}`)}
-              {row(ctx.thesisPickCount >= 10, `Thesen-Draft: ${ctx.draftStarted ? `${ctx.thesisPickCount} von 10 Zügen` : "startet nach dem Münzwurf"}`)}
-              {row(ctx.playerPickCount >= 10, `Spieler-Draft: ${ctx.playerDraftStarted ? `${ctx.playerPickCount} von 10 Zügen` : "startet nach dem Thesen-Draft"}`)}
-            </ul>
-            <div className="admin-actions">
-              <Link className="btn btn-secondary" href={`/admin/spieltag/${number}/thesen`}>
-                Thesen eintragen
-              </Link>
-              <Link className="btn btn-secondary" href={`/spieltag/${number}`}>
-                Zur Hauptansicht
-              </Link>
-            </div>
-          </section>
+          )}
 
-          <section className="panel admin-section">
-            <h2 className="panel-title">2 · Auswertung</h2>
-            <ul className="checklist">
-              {row(ctx.matches.length > 0 && finished === ctx.matches.length, `Spiele beendet: ${finished} von ${ctx.matches.length}`)}
-              {row(started && ctx.thesisPickCount > 0 && todo.unresolved === 0, `Thesen aufgelöst: ${ctx.thesisPickCount === 0 ? "noch keine gesetzt" : todo.unresolved === 0 ? "alle" : `${todo.unresolved} offen`}`)}
-              {row(started && todo.playersMissing === 0 && todo.leagueMissing === 0, `Werte: ${todo.playersMissing} Spieler und ${todo.leagueMissing} ligaweite Werte fehlen`)}
-            </ul>
-            <div className="admin-actions">
-              <Link className="btn btn-secondary" href={`/admin/spieltag/${number}/werte`}>
-                Werte eintragen und Thesen auflösen
-              </Link>
-              {started && <CloseMatchday matchdayId={md.id} closed={closed} canClose={phase === "auswertung"} />}
-            </div>
-          </section>
-
-          <section className="panel admin-section">
-            <h2 className="panel-title">3 · Technisches</h2>
-            <div className="admin-actions">
-              <Link className="btn btn-secondary" href="/admin">
-                OpenLigaDB-Abgleich, Logos, Bilder
-              </Link>
+          <details className="more-menu">
+            <summary>⋯ Mehr</summary>
+            <div className="more-body">
+              <Link href="/admin/vereine">Vereinslogos</Link>
+              <Link href="/admin/spielerbilder">Spielerbilder</Link>
+              {!closed && <Link href={`/admin/spieltag/${number}/wiederherstellen`}>Spieltag manuell wiederherstellen</Link>}
               {!closed && (
-                <Link className="btn btn-secondary" href={`/admin/spieltag/${number}/wiederherstellen`}>
-                  Spieltag manuell wiederherstellen
-                </Link>
+                <div className="more-danger">
+                  {ctx.prepOpen && (md.questionValue || md.knightCategory || md.thesisStarter) && <ResetPrep matchdayId={md.id} number={number} />}
+                  {ctx.playerDraftStarted && <ResetPlayerDraft matchdayId={md.id} number={number} />}
+                  <ResetMatchday matchdayId={md.id} number={number} />
+                </div>
               )}
             </div>
-          </section>
+          </details>
         </div>
-
-        {!closed && (
-          <section className="admin-danger" aria-label="Zurücksetzen">
-            <h2 className="panel-title">Zurücksetzen</h2>
-            {ctx.prepOpen && (md.questionValue || md.knightCategory || md.thesisStarter) && <ResetPrep matchdayId={md.id} number={number} />}
-            {ctx.playerDraftStarted && <ResetPlayerDraft matchdayId={md.id} number={number} />}
-            <ResetMatchday matchdayId={md.id} number={number} />
-          </section>
-        )}
       </main>
     </>
   );

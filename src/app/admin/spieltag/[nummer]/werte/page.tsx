@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { SyncStatus } from "@/components/SyncStatus";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -7,7 +6,9 @@ import { ClubLogo } from "@/components/ClubLogo";
 import { CloseMatchday } from "@/components/CloseMatchday";
 import { MatchdayHeader } from "@/components/MatchdayHeader";
 import { MatchdayLive } from "@/components/MatchdayLive";
+import { adminState } from "@/lib/matchday/admin-state";
 import { loadEvaluation } from "@/lib/matchday/evaluation";
+import { adminNext } from "@/lib/ui/admin-next";
 import { loadMatchday } from "@/lib/matchday/load";
 import { loadValueEditor, pickedPlayers } from "@/lib/matchday/value-editor";
 import type { Manager } from "@/lib/scoring/assemble";
@@ -70,6 +71,9 @@ async function ValuesContent({ params }: { params: PageProps<"/admin/spieltag/[n
     matches: { finished, total: ctx.matches.length },
     unassignedScorers: r.unassignedScorers,
   });
+  // Abschließen nach denselben Regeln wie „Als nächstes“ (auch „Trotzdem abschließen“)
+  const state = adminState(ctx, ev, null);
+  const close = adminNext(state).action;
   const matchOf = (clubId: number | undefined) => ctx.matches.find((m) => m.home.id === clubId || m.away.id === clubId);
 
 
@@ -78,6 +82,11 @@ async function ValuesContent({ params }: { params: PageProps<"/admin/spieltag/[n
       <MatchdayHeader number={number} step="werte" ctx={ctx} />
       <MatchdayLive matchdayId={ctx.matchday.id} />
       <main className="page">
+        {!closed && (
+          <SyncStatus
+            note={r.unassignedScorers > 0 ? `${r.unassignedScorers === 1 ? "1 Torschütze" : `${r.unassignedScorers} Torschützen`} dieses Spieltags ohne Zuordnung (npm run torschuetzen)` : undefined}
+          />
+        )}
         <div className="field-title">
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <h1 className="page-title">
@@ -93,16 +102,11 @@ async function ValuesContent({ params }: { params: PageProps<"/admin/spieltag/[n
             </span>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <Link className="btn btn-secondary" href={`/spieltag/${number}`}>
-              Zur Hauptansicht
-            </Link>
-            {(r.status === "laeuft" || r.status === "auswertung" || closed) && (
-              <CloseMatchday matchdayId={md.id} closed={closed} canClose={r.status === "auswertung"} />
-            )}
+            {close?.kind === "close" && <CloseMatchday matchdayId={md.id} closed={false} canClose force={close.force} openMatches={state.matchesTotal - state.matchesFinished} />}
+            {closed && <CloseMatchday matchdayId={md.id} closed canClose />}
           </div>
         </div>
         {closed && <p className="muted">Der Spieltag ist abgeschlossen. Zum Ändern erst „Wieder öffnen“.</p>}
-        {!closed && <SyncStatus />}
 
         <section className="panel eval-progress" aria-label="Fortschritt der Auswertung">
           <h2 className="panel-title">Checkliste</h2>

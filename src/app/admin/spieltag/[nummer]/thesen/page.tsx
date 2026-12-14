@@ -6,7 +6,8 @@ import { MatchdayLive } from "@/components/MatchdayLive";
 import { ClubLogo } from "@/components/ClubLogo";
 import { MatchdayHeader } from "@/components/MatchdayHeader";
 import { clubLogo } from "@/lib/ui/club";
-import { formatKickoff, loadMatchday, type MatchdayContext } from "@/lib/matchday/load";
+import { formatKickoff, loadAdminNavRows, loadMatchday, type MatchdayContext } from "@/lib/matchday/load";
+import { adminNavItems } from "@/lib/ui/admin-next";
 import { getMe, requireAdmin } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import type { DraftThesis } from "@/lib/theses/parse";
@@ -33,10 +34,12 @@ async function ThesesContent({ params }: { params: PageProps<"/admin/spieltag/[n
   const number = Number(nummer);
   if (!Number.isInteger(number)) notFound();
   const db = await createClient();
-  const [ctx, me] = await Promise.all([loadMatchday(db, number), getMe()]);
+  const [ctx, me, rows] = await Promise.all([loadMatchday(db, number), getMe(), loadAdminNavRows(db)]);
   if (!ctx) notFound();
+  // Erst vorbereiten, wenn der vorherige Spieltag abgeschlossen ist
+  const locked = adminNavItems(rows).find((i) => i.number === number)?.locked ?? false;
 
-  const editable = !!me?.isAdmin && ctx.prepOpen;
+  const editable = !!me?.isAdmin && ctx.prepOpen && !locked;
   const clubs = new Map<number, { id: number; code: string; name: string; shortName: string }>();
   for (const m of ctx.matches) for (const c of [m.home, m.away]) clubs.set(c.id, { id: c.id, code: c.code, name: c.name, shortName: c.short_name });
 
@@ -75,6 +78,11 @@ async function ThesesContent({ params }: { params: PageProps<"/admin/spieltag/[n
           </span>
         </div>
 
+        {locked && (
+          <p className="error-box" style={{ margin: 0 }}>
+            Noch gesperrt: Erst Spieltag {number - 1} abschließen, dann kannst du hier Thesen eintragen.
+          </p>
+        )}
         {editable ? (
           <ThesesEditor
             matchdayId={ctx.matchday.id}

@@ -168,8 +168,9 @@ export async function setLeagueEntries(
 }
 
 /** Admin: Spieltag freigeben (nur wenn alle Spiele gespielt und alle Thesen aufgelöst sind) */
-export async function closeMatchday(matchdayId: number): Promise<ActionResult> {
-  return scoringRpc("close_matchday", { p_matchday_id: matchdayId });
+/** force: auch wenn noch Spiele (Nachholspiele) nicht beendet sind; Thesen müssen aufgelöst sein */
+export async function closeMatchday(matchdayId: number, force = false): Promise<ActionResult> {
+  return scoringRpc("close_matchday", force ? { p_matchday_id: matchdayId, p_force: true } : { p_matchday_id: matchdayId });
 }
 
 /** Admin: abgeschlossenen Spieltag wieder öffnen (für Korrekturen) */

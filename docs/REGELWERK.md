@@ -134,6 +134,8 @@ Verglichen wird mit **allen** Bundesligaspielern des Spieltags. Teilen sich mehr
 - Spieltagspunkte = Thesenpunkte + Spielerpunkte, werden dem Gesamtkonto gutgeschrieben.
 - Der Spieltagssieger wird nur als Statistik angezeigt, zählt nicht für die Wertung.
 - Ein Spieltag wird erst abgeschlossen, wenn alle seine Spiele gespielt sind (Nachholspiele abwarten), alle gesetzten Thesen von Bent aufgelöst sind und der Admin ihn freigibt.
+- **Trotzdem abschließen** (festgelegt am 14.12.2026): Fehlen nur noch Spiele, die nicht beendet sind (z. B. Nachholspiele), kann Bent den Spieltag trotzdem abschließen. Die Thesen müssen dafür aufgelöst sein. Spieler aus diesen Spielen zählen vorerst als ausgefallen. Nach dem Nachholspiel öffnet Bent den Spieltag wieder, trägt die Werte nach und schließt erneut ab.
+- **Reihenfolge** (festgelegt am 14.12.2026): Ein Spieltag kann erst vorbereitet werden (Thesen, Räder, Münzwurf), wenn der vorherige abgeschlossen ist. Wird der vorherige später für ein Nachholspiel wieder geöffnet, bleibt ein schon begonnener nächster Spieltag offen.
 - Abgeschlossene Saisons bleiben mit allen Spieltagen im Archiv gespeichert.
 
 ### Festgelegte Auslegungen (bestätigt 09.11.2026)

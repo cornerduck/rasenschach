@@ -206,3 +206,19 @@ export async function loadNeighbors(db: SupabaseClient, seasonId: number, number
   };
   return { prev: link(number - 1), next: link(number + 1) };
 }
+
+/** Alle Spieltage der aktuellen Saison für die Zahlenzeile im Admin-Bereich */
+export async function loadAdminNavRows(db: SupabaseClient): Promise<import("@/lib/ui/admin-next").AdminNavRow[]> {
+  const season = await currentSeason(db);
+  if (!season) return [];
+  const { data: mds } = await db.from("matchdays").select("id, number, closed_at").eq("season_id", season.id);
+  if (!mds?.length) return [];
+  const ids = mds.map((m) => m.id);
+  const [picks, theses] = await Promise.all([
+    db.from("thesis_picks").select("matchday_id").in("matchday_id", ids).limit(2000),
+    db.from("theses").select("matchday_id").in("matchday_id", ids).limit(2000),
+  ]);
+  const played = new Set((picks.data ?? []).map((p) => p.matchday_id));
+  const withTheses = new Set((theses.data ?? []).map((t) => t.matchday_id));
+  return mds.map((m) => ({ number: m.number, closed: !!m.closed_at, played: played.has(m.id), hasTheses: withTheses.has(m.id) }));
+}

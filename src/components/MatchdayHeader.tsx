@@ -1,5 +1,7 @@
 import Link from "next/link";
-import type { MatchdayContext } from "@/lib/matchday/load";
+import { loadAdminNavRows, type MatchdayContext } from "@/lib/matchday/load";
+import { createClient } from "@/lib/supabase/server";
+import { adminCurrent, adminNavItems } from "@/lib/ui/admin-next";
 import { PHASES, phaseHref, phaseIndex, phaseOfContext, type Phase } from "@/lib/ui/next-step";
 import { SingleDeviceToggle } from "./SingleDeviceToggle";
 
@@ -7,7 +9,7 @@ import { SingleDeviceToggle } from "./SingleDeviceToggle";
 export type Step = "uebersicht" | "thesen" | "werte" | "wiederherstellen";
 
 const PAGE_LABEL: Record<Step, string> = {
-  uebersicht: "Übersicht",
+  uebersicht: "Verwaltung",
   thesen: "Thesen eintragen",
   werte: "Werte eintragen",
   wiederherstellen: "Wiederherstellen",
@@ -25,19 +27,48 @@ export function contextPhase(ctx: MatchdayContext): Phase {
 }
 
 /**
- * Kopfzeile der Admin-Seiten eines Spieltags (unter der festen Menüleiste): klickbare
- * Fortschrittsleiste, Ein-Gerät-Modus und Rückweg zur Hauptansicht.
+ * Kopfzeile der Admin-Seiten eines Spieltags: Zahlenzeile 1–34 zur Spieltagsauswahl,
+ * die Schrittleiste als einzige Statusanzeige und oben rechts der Ein-Gerät-Schalter.
  */
-export function MatchdayHeader({ number, step, ctx }: { number: number; step: Step; ctx: MatchdayContext }) {
+export async function MatchdayHeader({ number, step, ctx }: { number: number; step: Step; ctx: MatchdayContext }) {
   const phase = contextPhase(ctx);
   const current = phaseIndex(phase);
   const viewing: Phase | null = step === "thesen" ? "vorbereitung" : step === "werte" ? "auswertung" : null;
-  const nr = String(number).padStart(2, "0");
+  const rows = await loadAdminNavRows(await createClient());
+  const items = adminNavItems(rows);
+  const active = adminCurrent(rows);
   return (
-    <>
-      <div className="stepbar">
-        <span className="chip">Admin · Spieltag {nr} · {PAGE_LABEL[step]}</span>
-        <ol className="steps progress-steps" aria-label="Fortschritt des Spieltags">
+    <div className="admin-head">
+      <div className="admin-head-top">
+        <nav className="md-numbers" aria-label="Spieltag wählen">
+          {items.map((it) => {
+            const cls = `mdn${it.number === number ? " is-viewing" : ""}${it.number === active ? " is-current" : ""}${it.closed ? " is-closed" : ""}${it.preStart ? " is-prestart" : ""}${it.locked ? " is-locked" : ""}`;
+            const title = it.locked ? `Gesperrt: erst Spieltag ${it.number - 1} abschließen` : it.preStart ? "vor unserem Start" : it.closed ? "abgeschlossen" : undefined;
+            return it.locked ? (
+              <span key={it.number} className={cls} title={title} aria-disabled="true">
+                {it.number}
+              </span>
+            ) : (
+              <Link key={it.number} className={cls} href={`/admin/spieltag/${it.number}`} title={title} aria-current={it.number === number ? "page" : undefined}>
+                {it.number}
+                {it.closed && !it.preStart && <span className="mdn-check" aria-label="abgeschlossen">✓</span>}
+              </Link>
+            );
+          })}
+        </nav>
+        <SingleDeviceToggle matchdayId={ctx.matchday.id} on={ctx.matchday.singleDevice} isAdmin />
+      </div>
+      <div className="admin-head-sub">
+        <span className="admin-crumb">
+          {step === "uebersicht" ? (
+            <strong>Spieltag {number}</strong>
+          ) : (
+            <>
+              <Link href={`/admin/spieltag/${number}`}>Spieltag {number}</Link> › <strong>{PAGE_LABEL[step]}</strong>
+            </>
+          )}
+        </span>
+        <ol className="steps progress-steps" aria-label="Stand des Spieltags">
           {PHASES.map((p, i) => {
             const state = i < current ? "is-done" : i === current ? "is-current" : "is-future";
             const isViewing = p.key === viewing;
@@ -64,13 +95,8 @@ export function MatchdayHeader({ number, step, ctx }: { number: number; step: St
             );
           })}
         </ol>
-        <span className="muted" style={{ fontSize: 12, display: "inline-flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          {step !== "uebersicht" && <SingleDeviceToggle matchdayId={ctx.matchday.id} on={ctx.matchday.singleDevice} isAdmin />}
-          {step !== "uebersicht" && <Link href={`/admin/spieltag/${number}`}>Spieltag-Übersicht</Link>}
-          <Link href={`/spieltag/${number}`}>Zur Hauptansicht</Link>
-        </span>
       </div>
-    </>
+    </div>
   );
 }
 

@@ -41,6 +41,15 @@ export function SingleDeviceToggle({ matchdayId, on, isAdmin }: { matchdayId: nu
         <span className="sd-knob" aria-hidden="true" />
         Ein-Gerät-Modus
       </button>
+      <span
+        className="info-i"
+        tabIndex={0}
+        role="note"
+        title="Ihr spielt zusammen an diesem Laptop: In der Hauptansicht drehst, ziehst und bestätigst du auch für Björn. Aus = jeder an seinem eigenen Gerät."
+        aria-label="Ein-Gerät-Modus: Ihr spielt zusammen an diesem Laptop, du ziehst auch für Björn. Aus = jeder an seinem eigenen Gerät."
+      >
+        i
+      </span>
       {error && (
         <span className="error-text" role="alert">
           {error}
